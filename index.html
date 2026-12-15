@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#F7F7F4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>مساعد الأرض</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F6F3;
+    --surface: #FFFFFF;
+    --surface-2: #F0F0EC;
+    --line: #E4E4DE;
+    --line-strong: #D0D0C8;
+    --ink: #171717;
+    --ink-2: #52525B;
+    --ink-3: #71717A;
+    --accent: #1E4D33;
+    --accent-soft: #ECF3EE;
+    --warn: #9A5B13;
+    --warn-soft: #FDF6EC;
+    --warn-line: #EED4B1;
+    --danger: #A62626;
+    --danger-soft: #FDF2F2;
+    --danger-line: #F0C4C4;
+    --radius: 14px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+    padding-bottom: 36px;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(246, 246, 243, 0.94);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { min-width: 0; }
+  .brand-name {
+    font-size: 1.04rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .status-dot.warn { background: var(--warn); }
+  .status-dot.danger { background: var(--danger); }
+  .status-dot.offline { background: var(--ink-3); }
+
+  .brand-meta {
+    font-size: 0.75rem; color: var(--ink-3); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-icon {
+    height: 36px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--ink); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-icon:active { background: var(--surface-2); }
+  .btn-icon:disabled { opacity: 0.5; }
+  .btn-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .banner {
+    display: none; padding: 8px 16px; font-size: 0.8rem; font-weight: 600;
+    text-align: center; border-bottom: 1px solid var(--line);
+  }
+  .banner.show-load { display: block; background: var(--surface-2); color: var(--ink-2); }
+  .banner.show-stale { display: block; background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+  .banner.show-err { display: block; background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 20px; }
+
+  .crop-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; margin-bottom: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 11px; font-size: 0.8rem;
+    color: var(--ink-2); cursor: pointer;
+  }
+  .crop-strip-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crop-strip-edit { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 15px 16px; margin-bottom: 11px;
+  }
+
+  .hero-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .hero-temp { font-size: 2.55rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--ink); }
+  .hero-range { font-size: 0.84rem; color: var(--ink-2); margin-top: 6px; }
+  .verdict-pill {
+    font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+  }
+  .verdict-pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .verdict-pill.danger { background: var(--danger-soft); color: var(--danger); }
+
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .kpi-cell { text-align: center; padding: 0 6px; border-left: 1px solid var(--line); }
+  .kpi-cell:last-child { border-left: none; }
+  .kpi-k { font-size: 0.73rem; color: var(--ink-3); font-weight: 500; }
+  .kpi-v { font-size: 0.94rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .kpi-s { font-size: 0.72rem; color: var(--ink-3); margin-top: 1px; }
+
+  .sec-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .sec-title { font-size: 0.92rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 7px; margin: 0; }
+  .sec-title svg { width: 17px; height: 17px; stroke: var(--accent); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tag {
+    font-size: 0.74rem; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+    background: var(--surface-2); color: var(--ink-2); white-space: nowrap;
+  }
+  .tag.ok { background: var(--accent-soft); color: var(--accent); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+  .alert-item {
+    padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line);
+    border-right: 3.5px solid var(--accent); background: var(--surface); margin-bottom: 9px;
+  }
+  .alert-item:last-child { margin-bottom: 0; }
+  .alert-item.warn { border-color: var(--warn-line); border-right-color: var(--warn); background: var(--warn-soft); }
+  .alert-item.danger { border-color: var(--danger-line); border-right-color: var(--danger); background: var(--danger-soft); }
+  .alert-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .alert-title { font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+  .alert-sub { font-size: 0.83rem; color: var(--ink-2); margin-top: 4px; }
+  .alert-do {
+    margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(0, 0, 0, 0.07);
+    font-size: 0.84rem; font-weight: 600; color: var(--ink);
+  }
+
+  .decision-lead { font-size: 0.95rem; font-weight: 700; color: var(--ink); line-height: 1.48; }
+  .decision-sub { font-size: 0.83rem; color: var(--ink-2); margin-top: 3px; }
+  .divider { height: 1px; background: var(--line); margin: 11px 0; }
+
+  .crop-irr-list { margin-top: 9px; border-top: 1px solid var(--line); padding-top: 7px; }
+  .crop-irr-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    padding: 5px 0; font-size: 0.81rem; border-bottom: 1px dashed var(--line);
+  }
+  .crop-irr-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .scale-row { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
+  .scale-track { flex: 1; height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .scale-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+  .scale-fill.warn { background: var(--warn); }
+  .scale-fill.danger { background: var(--danger); }
+  .scale-num { font-size: 0.78rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+
+  .seg {
+    display: inline-flex; background: var(--surface-2); padding: 3px;
+    border-radius: 10px; gap: 2px; width: 100%; margin-bottom: 10px;
+  }
+  .seg button {
+    flex: 1; border: none; background: transparent; color: var(--ink-2);
+    padding: 7px 6px; border-radius: 8px; font-size: 0.79rem; font-weight: 600; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+  details.drawer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+  details.drawer summary {
+    cursor: pointer; list-style: none; font-size: 0.8rem; font-weight: 600;
+    color: var(--accent); display: flex; align-items: center; justify-content: space-between;
+  }
+  details.drawer summary::-webkit-details-marker { display: none; }
+  details.drawer[open] summary { margin-bottom: 9px; }
+  .chev { transition: transform 0.15s; font-size: 0.75rem; color: var(--ink-3); }
+  details.drawer[open] .chev { transform: rotate(180deg); }
+
+  .hr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  .hr-cell {
+    border: 1px solid var(--line); border-radius: 10px; padding: 7px 4px;
+    text-align: center; cursor: pointer; background: var(--surface);
+  }
+  .hr-cell.past { opacity: 0.42; }
+  .hr-cell.night { background: #F5F6F8; }
+  .hr-cell.selected { border-color: var(--ink); background: var(--surface-2); opacity: 1; }
+  .hr-t { font-size: 0.72rem; color: var(--ink-3); font-weight: 600; }
+  .hr-w { font-size: 0.81rem; font-weight: 700; margin-top: 2px; color: var(--accent); }
+  .hr-w.warn { color: var(--warn); }
+  .hr-w.danger { color: var(--danger); }
+  .hr-bar { height: 3px; width: 26px; margin: 4px auto 0; border-radius: 99px; background: var(--accent); }
+  .hr-bar.warn { background: var(--warn); }
+  .hr-bar.danger { background: var(--danger); }
+
+  .hr-detail { background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; font-size: 0.82rem; }
+  .factor-line { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .factor-line:last-child { border-bottom: none; padding-bottom: 0; }
+  .note-inline {
+    margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+    background: var(--warn-soft); color: var(--warn); font-size: 0.77rem; font-weight: 600;
+  }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .tbl th { text-align: right; font-size: 0.74rem; font-weight: 600; color: var(--ink-3); padding: 0 4px 8px; border-bottom: 1px solid var(--line); }
+  .tbl td { padding: 9px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: none; padding-bottom: 2px; }
+  .tbl tr.day-row { cursor: pointer; transition: background 0.12s; }
+  .tbl tr.day-row:active, .tbl tr.day-row.active-row { background: var(--surface-2); }
+  .row-hint { font-size: 0.72rem; color: var(--ink-3); margin-right: 4px; }
+  .muted { color: var(--ink-3); font-size: 0.76rem; }
+
+  .day-expand { margin-top: 10px; padding: 11px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; font-size: 0.82rem; }
+  .wind-periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .wp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px; text-align: center; font-size: 0.75rem; }
+
+  .models-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .m-box { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 6px; text-align: center; font-size: 0.76rem; }
+
+  .backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(23, 23, 23, 0.45);
+    z-index: 400; align-items: flex-end; justify-content: center;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    background: var(--surface); width: 100%; max-width: 560px;
+    border-radius: 20px 20px 0 0; padding: 18px 16px 26px; max-height: 88vh; overflow-y: auto;
+  }
+  .sheet-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .sheet-title { font-size: 1rem; font-weight: 700; margin: 0; }
+  .field-lbl { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); margin: 12px 0 5px; }
+  input[type="text"], select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--surface); color: var(--ink); font-size: 0.88rem; font-weight: 500;
+  }
+  .crop-row { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
+  .crop-row.off { background: var(--bg); opacity: 0.72; }
+  .crop-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .crop-row-name { font-size: 0.9rem; font-weight: 700; }
+
+  .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--line-strong); border-radius: 999px; cursor: pointer; transition: 0.18s; }
+  .slider::before {
+    content: ""; position: absolute; height: 18px; width: 18px; right: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: 0.18s; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(-18px); }
+
+  .btn-primary {
+    width: 100%; padding: 12px; border: none; border-radius: 11px;
+    background: var(--accent); color: #fff; font-size: 0.92rem; font-weight: 700; cursor: pointer; margin-top: 14px;
+  }
+  .btn-secondary {
+    width: 100%; padding: 10px; border: 1px solid var(--line-strong); border-radius: 11px;
+    background: var(--surface); color: var(--ink); font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 0.82rem; font-weight: 600; display: none; z-index: 900; max-width: 90vw; text-align: center;
+  }
+</style>
+<!-- PWA-START -->
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مساعد الأرض">
+<!-- PWA-END -->
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-name">
+      <span id="topDot" class="status-dot"></span>
+      <span id="topTitle">مساعد الأرض</span>
+    </div>
+    <div class="brand-meta" id="topMeta">جاري التحديث...</div>
+  </div>
+  <div class="top-actions">
+    <button class="btn-icon" id="btnRefresh" onclick="refreshWeather(true)" aria-label="تحديث">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      <span>تحديث</span>
+    </button>
+    <button class="btn-icon" onclick="openSettings()" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>الزرع</span>
+    </button>
+  </div>
+</header>
+
+<div id="banner" class="banner"></div>
+
+<main class="wrap">
+  <div class="crop-strip" onclick="openSettings()">
+    <div class="crop-strip-text" id="activeCropsLine">الزرع الحالي: ...</div>
+    <span class="crop-strip-edit">تعديل</span>
+  </div>
+
+  <section class="card" id="secHero">
+    <div class="muted">جاري سحب حالة الطقس من النماذج العالمية...</div>
+  </section>
+
+  <section class="card" id="secAlerts" style="display:none;"></section>
+  <section class="card" id="secRain"></section>
+  <section class="card" id="secSpray"></section>
+  <section class="card" id="secIrr"></section>
+  <section class="card" id="secFive"></section>
+</main>
+
+<div id="modal" class="backdrop" onclick="if(event.target===this) closeSettings()">
+  <div class="sheet">
+    <div class="sheet-hd">
+      <h2 class="sheet-title">إعدادات الزرع والموقع</h2>
+      <button class="btn-icon" onclick="closeSettings()" style="height:32px;padding:0 10px;">إغلاق</button>
+    </div>
+
+    <div class="field-lbl" style="margin-top:0;">المحاصيل المزروعة حالياً ومرحلتها</div>
+    <div id="modalCrops"></div>
+
+    <div class="divider"></div>
+
+    <label class="field-lbl" for="inpName">اسم الأرض</label>
+    <input type="text" id="inpName" placeholder="مثلاً: أرضك (رملية صفراء)">
+
+    <label class="field-lbl" for="inpCoords">إحداثيات الأرض (خط العرض، خط الطول)</label>
+    <input type="text" id="inpCoords" dir="ltr" style="text-align:left;" placeholder="30.719872, 30.336972">
+    <button class="btn-secondary" onclick="useGPS()">التقاط موقعي الحالي بالـ GPS</button>
+
+    <label class="field-lbl" for="inpSalinity">ملوحة مية البير (اختياري — لو مش مالح سيبه عادي)</label>
+    <select id="inpSalinity">
+      <option value="low">عادية / حلوة (أقل من 600 ppm)</option>
+      <option value="med">ملوحة متوسطة (600 – 1300 ppm)</option>
+      <option value="high">مية مالحة (1300 – 2000 ppm)</option>
+      <option value="vhigh">ملوحة عالية جداً (فوق 2000 ppm)</option>
+    </select>
+
+    <button class="btn-primary" onclick="saveSettings()">حفظ وتحديث</button>
+    <button class="btn-secondary" onclick="copyShareLink()">نسخ رابط الصفحة بإعداداتك</button>
+    <button class="btn-secondary" onclick="resetCoords()" style="color:var(--ink-3);">استرجاع الموقع الافتراضي (30.7199, 30.3370)</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================================
+   1. الجداول القياسية المعايرة (FAO-56 / FAO-29 Drip / GRDC / ASABE / Fitzell)
+   ========================================================================= */
+const DEFAULT_CFG = {
+  name: "أرضك (رملية صفراء)",
+  lat: 30.719872,
+  lon: 30.336972,
+  salinity: "low",
+  crops: {
+    mango:  { active: true,  stage: "dormancy" },
+    orange: { active: true,  stage: "winter" },
+    beans:  { active: true,  stage: "pod_fill" },
+    peanut: { active: false, stage: "pegging" },
+    sesame: { active: false, stage: "flowering" }
+  }
+};
+
+// معاملات FAO-56 + ارتفاع المحصول h + السعة التخزينية الفعالة للجذر + تحمل الملوحة (ECe90 لتقييم التنقيط الواقعي)
+const CROP_DEFS = {
+  mango: {
+    short: "مانجو",
+    name: "مانجو زبدية (معمرة)",
+    canopy: "tree",
+    heightM: 5.0,
+    ece: 1.2,
+    ece90: 1.8,
+    maxStoreMm: 50,
+    stages: {
+      dormancy:    { short: "سكون", label: "سكون شتوي / تصويم (نوفمبر – يناير)", kc: 0.22, midAdj: false, irrHint: "فترة تصويم — ري متباعد" },
+      flowering:   { short: "تزهير", label: "تزهير وعقد (فبراير – أبريل)", kc: 0.75, midAdj: false, irrHint: "ري منتظم وهادي" },
+      sizing:      { short: "تحجيم", label: "تحجيم ثمار (مايو – يوليو)", kc: 0.90, midAdj: false, irrHint: "أعلى احتياج — انتظم يومياً" },
+      postharvest: { short: "بعد الحصاد", label: "بعد الحصاد وتقليم (أغسطس – أكتوبر)", kc: 0.65, midAdj: false, irrHint: "ري متوسط لبناء النموات" }
+    }
+  },
+  orange: {
+    short: "برتقال صيفي",
+    name: "برتقال صيفي (فالنسيا)",
+    canopy: "tree",
+    heightM: 3.5,
+    ece: 1.7,
+    ece90: 2.3,
+    maxStoreMm: 45,
+    stages: {
+      winter:    { short: "شتاء", label: "شتاء والثمار على الشجر", kc: 0.55, midAdj: false, irrHint: "ري خفيف ومنتظم" },
+      flowering: { short: "تزهير", label: "تزهير وعقد جديد (والقديم ع الشجر)", kc: 0.70, midAdj: false, irrHint: "ري منتظم للزهر والثمار" },
+      june_drop: { short: "تحجيم", label: "تساقط يونيو والتحجيم (مايو – أغسطس)", kc: 0.75, midAdj: false, irrHint: "منتظم ومقسّم في الحر" },
+      autumn:    { short: "تلوين", label: "خريف وتلوين (حساس لتشقق القشرة)", kc: 0.65, midAdj: false, irrHint: "ممنوع التعطيش ثم الغرق" }
+    }
+  },
+  peanut: {
+    short: "سوداني",
+    name: "فول سوداني",
+    canopy: "ground",
+    heightM: 0.4,
+    ece: 3.2,
+    ece90: 3.5,
+    maxStoreMm: 28,
+    stages: {
+      germination: { short: "إنبات", label: "إنبات وتأسيس", kc: 0.45, midAdj: false, irrHint: "خفيف متقارب بلا غرق" },
+      pegging:     { short: "تخوص", label: "تزهير وتخوص (نزول الإبر في الرمل)", kc: 0.90, midAdj: true,  irrHint: "نبضات متقاربة لتطرية وش الرمل" },
+      pod_fill:    { short: "امتلاء", label: "امتلاء القرون", kc: 1.05, midAdj: true,  irrHint: "احتياج عالي — ممنوع التعطيش" },
+      harvest:     { short: "تقليع", label: "نضج وتقليع وتجفيف", kc: 0.50, midAdj: false, irrHint: "فطام تدريجي قبل التقليع" }
+    }
+  },
+  sesame: {
+    short: "سمسم",
+    name: "سمسم",
+    canopy: "ground",
+    heightM: 1.0,
+    ece: 2.2,
+    ece90: 2.8,
+    maxStoreMm: 25,
+    stages: {
+      germination: { short: "إنبات", label: "إنبات وبادرة", kc: 0.35, midAdj: false, irrHint: "خفيف جداً — ممنوع الإغراق" },
+      vegetative:  { short: "خضري", label: "نمو خضري", kc: 0.65, midAdj: false, irrHint: "خفيف متباعد" },
+      flowering:   { short: "تزهير", label: "تزهير وكبسولات", kc: 0.95, midAdj: true,  irrHint: "نبضات قصيرة بلا تغدق" },
+      harvest:     { short: "حصاد", label: "نضج وحصاد (حساس للهوا والمطر)", kc: 0.35, midAdj: false, irrHint: "وقف الري للنضج والحصاد" }
+    }
+  },
+  beans: {
+    short: "فاصولياء",
+    name: "فاصولياء",
+    canopy: "ground",
+    heightM: 0.4,
+    ece: 1.0,
+    ece90: 1.5,
+    maxStoreMm: 20,
+    stages: {
+      germination: { short: "إنبات", label: "إنبات وبادرة", kc: 0.45, midAdj: false, irrHint: "رطوبة خفيفة بأول 15 سم" },
+      vegetative:  { short: "خضري", label: "نمو خضري", kc: 0.75, midAdj: false, irrHint: "منتظم — جذور سطحية" },
+      flowering:   { short: "تزهير", label: "تزهير وعقد (حساسة للحر)", kc: 1.05, midAdj: true,  irrHint: "أعلى احتياج — ممنوع التعطيش" },
+      pod_fill:    { short: "امتلاء", label: "امتلاء قرون وحصاد", kc: 0.90, midAdj: true,  irrHint: "ري الصبح بدري" }
+    }
+  }
+};
+
+const SALINITY_ECW = { low: 0.6, med: 1.5, high: 2.5, vhigh: 3.4 };
+const AR_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+const ICONS = {
+  rain:  `<svg viewBox="0 0 24 24"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><path d="M8 19v2"/><path d="M12 19v2"/><path d="M16 19v2"/></svg>`,
+  spray: `<svg viewBox="0 0 24 24"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M12.59 19.41A2 2 0 1 0 14 16H2"/><path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/></svg>`,
+  drop:  `<svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
+  alert: `<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  cal:   `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+};
+
+const CACHE_KEY = "ard_clean_cache_v8";
+let CFG = loadConfig();
+let WEATHER = null;
+let IS_OFFLINE = false;
+let SPRAY_TARGET = "ground";
+let SPRAY_DAY = null;
+let SPRAY_HOUR = null;
+let DRAFT_CROPS = null;
+let SELECTED_FIVE_DAY = null;
+
+/* =========================================================================
+   2. إدارة الإعدادات والمنطقة الزمنية
+   ========================================================================= */
+function loadConfig() {
+  try {
+    if (location.hash && location.hash.startsWith("#cfg=")) {
+      const parsed = JSON.parse(decodeURIComponent(atob(location.hash.slice(5))));
+      const merged = mergeCfg(parsed);
+      localStorage.setItem("ard_clean_cfg_v2", JSON.stringify(merged));
+      return merged;
+    }
+  } catch (e) {}
+  try {
+    const raw = localStorage.getItem("ard_clean_cfg_v2");
+    if (raw) return mergeCfg(JSON.parse(raw));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_CFG));
+}
+
+function mergeCfg(src) {
+  const out = JSON.parse(JSON.stringify(DEFAULT_CFG));
+  if (src.name) out.name = String(src.name);
+  if (typeof src.lat === "number" && !isNaN(src.lat)) out.lat = src.lat;
+  if (typeof src.lon === "number" && !isNaN(src.lon)) out.lon = src.lon;
+  if (["low", "med", "high", "vhigh"].includes(src.salinity)) out.salinity = src.salinity;
+  if (src.crops) {
+    for (const k of Object.keys(out.crops)) {
+      if (src.crops[k]) {
+        out.crops[k].active = !!src.crops[k].active;
+        if (CROP_DEFS[k].stages[src.crops[k].stage]) out.crops[k].stage = src.crops[k].stage;
+      }
+    }
+  }
+  return out;
+}
+
+function persistCfg() {
+  try { localStorage.setItem("ard_clean_cfg_v2", JSON.stringify(CFG)); } catch (e) {}
+  renderHeaderMeta();
+  renderActiveCropsLine();
+}
+
+function getDateStrInTz(tz = "Africa/Cairo", offsetDays = 0) {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(Date.now() + offsetDays * 86400000)); }
+  catch (e) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(Date.now() + offsetDays * 86400000)); }
+}
+
+function getHourInTz(tz = "Africa/Cairo") {
+  try {
+    const h = parseInt(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date()), 10);
+    return isNaN(h) ? 12 : (h % 24);
+  } catch (e) { return new Date().getHours(); }
+}
+
+function formatTimeAgo(ts) {
+  if (!ts) return "لم يتم التحديث بعد";
+  const mins = Math.floor((Date.now() - ts) / 60000);
+  if (mins < 1) return "مُحدّث الآن";
+  if (mins === 1) return "آخر تحديث منذ دقيقة";
+  if (mins === 2) return "آخر تحديث منذ دقيقتين";
+  if (mins <= 10) return `آخر تحديث منذ ${mins} دقائق`;
+  if (mins < 60) return `آخر تحديث منذ ${mins} دقيقة`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs === 1) return "آخر تحديث منذ ساعة";
+  if (hrs === 2) return "آخر تحديث منذ ساعتين";
+  if (hrs <= 10) return `آخر تحديث منذ ${hrs} ساعات`;
+  return `آخر تحديث منذ ${hrs} ساعة`;
+}
+
+function renderHeaderMeta() {
+  document.getElementById("topTitle").textContent = CFG.name;
+  const ts = WEATHER ? WEATHER.fetchedAt : null;
+  document.getElementById("topMeta").textContent = (IS_OFFLINE ? "بدون نت · " : "") + formatTimeAgo(ts);
+}
+
+function renderActiveCropsLine() {
+  const active = Object.keys(CFG.crops).filter(k => CFG.crops[k].active);
+  const el = document.getElementById("activeCropsLine");
+  if (!active.length) { el.textContent = "لم يتم اختيار محاصيل بعد — اضغط للتحديد"; return; }
+  el.textContent = "الزرع الحالي: " + active.map(k =>
+    `${CROP_DEFS[k].short} (${CROP_DEFS[k].stages[CFG.crops[k].stage].short})`
+  ).join(" · ");
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.style.display = "none", 3000);
+}
+
+function hasActiveGroundCrop() { return Object.keys(CFG.crops).some(k => CFG.crops[k].active && CROP_DEFS[k].canopy === "ground"); }
+function hasFloweringCrop() { return Object.keys(CFG.crops).some(k => CFG.crops[k].active && (CFG.crops[k].stage === "flowering" || CFG.crops[k].stage === "pegging")); }
+function hasActiveTreeCrop()   { return Object.keys(CFG.crops).some(k => CFG.crops[k].active && CROP_DEFS[k].canopy === "tree"); }
+function syncDefaultSprayTarget() {
+  const g = hasActiveGroundCrop(), t = hasActiveTreeCrop();
+  if (!g && t) SPRAY_TARGET = "tree";
+  else if (g && !t) SPRAY_TARGET = "ground";
+}
+
+/* =========================================================================
+   3. الفيزياء القياسية المتوازنة (السيكرومترية، جدول الرش GRDC/FAO، الرياح)
+   ========================================================================= */
+function formatDay(iso, offset) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12));
+  const wday = AR_DAYS[dt.getUTCDay()];
+  const rel = offset === 0 ? "النهاردة" : offset === 1 ? "بكرة" : offset === 2 ? "بعد بكرة" : wday;
+  return { rel, wday, full: offset <= 2 ? `${rel} (${wday})` : `${wday} ${d} ${AR_MONTHS[m - 1]}`, dateShort: `${d} ${AR_MONTHS[m - 1]}` };
+}
+
+function fmtHr(hr) {
+  const h = ((hr % 24) + 24) % 24;
+  if (h === 0) return "12 ص";
+  if (h < 12) return `${h} ص`;
+  if (h === 12) return "12 ظ";
+  return `${h - 12} م`;
+}
+
+function groupContiguousHours(hrs) {
+  const ranges = [];
+  for (const hr of hrs) {
+    if (!ranges.length || hr > ranges[ranges.length - 1][1] + 1) ranges.push([hr, hr]);
+    else ranges[ranges.length - 1][1] = hr;
+  }
+  return ranges;
+}
+
+function formatHourRanges(ranges) {
+  if (!ranges.length) return "";
+  return ranges.map(([a, b]) => a === b ? `الساعة ${fmtHr(a)}` : `من ${fmtHr(a)} لـ ${fmtHr(b)}`).join(" و ");
+}
+
+function calcDeltaT(tempC, rh, pressureHpa = 1013.25) {
+  const r = Math.max(1, Math.min(100, rh));
+  const p = (pressureHpa && pressureHpa > 500) ? pressureHpa : 1013.25;
+  const es = (t) => 6.112 * Math.exp((17.67 * t) / (t + 243.5));
+  const ea = es(tempC) * (r / 100);
+  const lambda = 2.501 - 0.002361 * tempC;
+  const gamma = (0.001013 * p) / (0.622 * lambda);
+  let lo = -20, hi = tempC;
+  for (let i = 0; i < 34; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (es(mid) - gamma * (tempC - mid) > ea) hi = mid;
+    else lo = mid;
+  }
+  return Math.max(0, Number((tempC - (lo + hi) * 0.5).toFixed(1)));
+}
+
+function classifyWind(windMax, gustMax) {
+  if (windMax >= 32 || gustMax >= 52) return { lvl: 4, label: "عاصف", cls: "danger", desc: "هوا قوي جداً — خطر تكسير أفرع وتطاير رمل وممنوع الرش" };
+  if (windMax >= 22 || gustMax >= 42) return { lvl: 3, label: "شادد", cls: "warn", desc: "يبوّظ الرش، وممكن يفرط السمسم الناشف أو يخدش الموالح الصغيرة" };
+  if (windMax >= 14 || gustMax >= 26) return { lvl: 2, label: "وسط", cls: "", desc: "هوا متوسط — آمن للزرع، بس وقت الذروة يحتاج بشبوري خشن للرش" };
+  return { lvl: 1, label: "هادي", cls: "ok", desc: "جو ساكن وممتاز للرش وكل عمليات الأرض" };
+}
+
+function isRealRain(d) { return d.rainSum >= 1.2 || (d.rainSum >= 0.5 && d.rainProb >= 40); }
+function calcEffectiveSandRain(mm, capMm = 25) { return mm < 3.0 ? 0 : Number(Math.min(0.75 * (mm - 2.0), capMm).toFixed(1)); }
+function rainIntensityWord(mm) { return mm < 1.5 ? "رشة خفيفة" : mm < 5.0 ? "شتاء خفيف" : mm < 15.0 ? "شتاء كويس" : "شتاء جامد"; }
+
+function rainSandEffect(mm) {
+  if (mm < 3.0) return "يبلل وش التراب ويتبخر بسرعة — ما يعوّضش الري، لكن يغسل الرش.";
+  if (mm < 8.0) return "يبلل أول 4–8 سم رمل — يغسل الرش ويخفف احتياج الري شوية.";
+  if (mm < 20.0) return "يوصل لعمق 10–20 سم في الرمل — يعوّض رية تنقيط للمحاصيل السطحية.";
+  return "كمية كبيرة — وقف التنقيط وراقب غسيل السماد الأزوتي.";
+}
+
+function rainConsensusMeta(d) {
+  const agree = d.models.filter(m => m.rain >= 0.5).length;
+  const total = d.models.length;
+  let agreeTxt = "نموذج مدمج";
+  if (total >= 2) {
+    if (agree === total) agreeTxt = `${agree} من ${total} نماذج متفقة`;
+    else if (agree >= 2) agreeTxt = `${agree} من ${total} نماذج شايفاه`;
+    else if (agree === 1) agreeTxt = `نموذج واحد بس من ${total} — مش أكيد`;
+    else agreeTxt = "النماذج شايفاه ضعيف جداً";
+  }
+  const cls = d.rainSum >= 12 ? "danger" : d.rainSum >= 3 ? "warn" : "";
+  return { agree, total, agreeTxt, cls };
+}
+
+/* -------------------------------------------------------------------------
+   جدول الرش القياسي المُعاير (GRDC / FAO-56 / ASABE):
+   - الهبّات الهابطة: 0.85 للأرضي و 0.95 للشجر (والمنع فوق 35 كم/س، الحذر 26–35 كم/س)
+   - الانقلاب الحراري: rad < 220 صباحاً مقابل rad < 120 عصراً، وحد كسر ليلي 10.5 كم/س
+   - ΔT < 1.5°: "أجّل" فقط مع ندى فعلي أو انقلاب حراري، وإلا "حذر" (بشبوري متوسط/خشن)
+   - فحص مطر الساعة الحالية بدون ثغرة 0.25 مم (يُدرج في rainNext2 لو أقل من 0.3)
+   - تنبيه الزيوت والكبريت (>= 30°) وتنبيه برودة امتصاص الجهازي (< 10°) يظهران دائماً
+   ------------------------------------------------------------------------- */
+function evaluateSprayHour(hourlyList, idx, target, day) {
+  const h = hourlyList[idx];
+  const nextSlot = (idx + 1 < hourlyList.length) ? hourlyList[idx + 1] : null;
+  const dt = h.deltaT;
+
+  const radForHr  = (nextSlot && nextSlot.rad !== null) ? nextSlot.rad : h.rad;
+  const gustForHr = nextSlot ? nextSlot.gust : h.gust;
+
+  const wFactor = target === "ground" ? 0.72 : 0.88;
+  const gFactor = target === "ground" ? 0.85 : 0.95;
+  const uSpray = Number((h.wind * wFactor).toFixed(1));
+  const gSpray = Number((gustForHr * gFactor).toFixed(1));
+
+  const rainJustFell = h.rain;
+  const rainThisHr   = nextSlot ? nextSlot.rain : 0;
+  const probThisHr   = nextSlot ? nextSlot.rainProb : 0;
+
+  let rainNext2 = rainThisHr < 0.3 ? rainThisHr : 0;
+  let probNext2 = rainThisHr < 0.3 ? probThisHr : 0;
+  let rainNext6 = rainNext2;
+  let probNext6 = probNext2;
+
+  for (let j = idx + 2; j <= Math.min(hourlyList.length - 1, idx + 7); j++) {
+    const r = hourlyList[j].rain, p = hourlyList[j].rainProb;
+    rainNext6 += r;
+    if (p > probNext6) probNext6 = p;
+    if (j <= idx + 3) {
+      rainNext2 += r;
+      if (p > probNext2) probNext2 = p;
+    }
+  }
+
+  const factors = [];
+
+  // 1) المطر وثبات المبيد
+  let rSt = "ok", rMsg = "مفيش شتاء خلال 6 ساعات بعد الرش.", rRaw = "0.0 مم";
+  if (rainThisHr >= 0.3) {
+    rSt = "bad"; rRaw = `مطر الآن ${rainThisHr.toFixed(1)} مم`;
+    rMsg = "الدنيا بتمطر في الساعة دي — المبيد هيتغسل فوراً.";
+  } else if (rainJustFell >= 0.5) {
+    rSt = "bad"; rRaw = `ورق مبلول (${rainJustFell.toFixed(1)} مم)`;
+    rMsg = "الورق مبلول من مطر الساعة اللي فاتت — استنى ينشف عشان المبيد ما يسيلش.";
+  } else if (rainNext2 >= 1.0 || (rainNext2 >= 0.4 && probNext2 >= 55)) {
+    rSt = "bad"; rRaw = `${rainNext2.toFixed(1)} مم خلال ساعتين`;
+    rMsg = "شتاء خلال ساعتين بعد الرش — هيغسل حتى المبيدات الجهازية قبل ما تتشرب.";
+  } else if (rainNext6 >= 2.0 || (rainNext6 >= 0.8 && probNext6 >= 55)) {
+    rSt = "warn"; rRaw = `${rainNext6.toFixed(1)} مم بعد 2–6 ساعات`;
+    rMsg = "شتاء بعد 2–6 ساعات — يغسل المبيد الوقائي بالملامسة (يمشي للجهازي بمادة لاصقة).";
+  } else if (rainNext6 >= 0.5 || (rainNext6 >= 0.2 && probNext6 >= 45)) {
+    rSt = "warn"; rRaw = `رذاذ ${rainNext6.toFixed(1)} مم (${probNext6}%)`;
+    rMsg = "احتمال رشة خفيفة خلال 6 ساعات — يفضّل إضافة مادة لاصقة.";
+  }
+  factors.push({ id: "rain", key: "الشتاء", status: rSt, msg: rMsg, raw: rRaw });
+
+  // 2) الرياح والهبّات (الأرضي uWarn=14 / uBad=18 لمعدات مصر، الشجر العالي uWarn=12 / uBad=18)
+  const uWarn = target === "tree" ? 12 : 14;
+  const uBad  = 18;
+  const gWarn = target === "tree" ? 24 : 26;
+  const gBad  = 35;
+
+  let wSt = "ok", wMsg = `الهوا مناسب (~${Math.round(uSpray)} وهبّات ~${Math.round(gSpray)} كم/س).`;
+  if (uSpray > uBad || gSpray > gBad) {
+    wSt = "bad";
+    wMsg = uSpray > uBad
+      ? `هوا مستمر شديد (~${Math.round(uSpray)} كم/س فوق ${uBad}) — انجراف كبير وهدر للمبيد.`
+      : `هبّات رياح قوية (~${Math.round(gSpray)} كم/س فوق ${gBad}) — تشتّت الرذاذ بقوة.`;
+  } else if (uSpray > uWarn || gSpray > gWarn) {
+    wSt = "warn";
+    wMsg = `هوا ${uSpray > uWarn ? "وسط" : "متقطع بهبّات"} (~${Math.round(uSpray)} وهبّات ~${Math.round(gSpray)} كم/س) — بشبوري خشن يصلح للجهازي فقط؛ لو هترش مبيد فطري بالملامسة أو أكاروس استنى ساعة «مناسب» لضمان التغطية.`;
+  } else if (uSpray < 3.0) {
+    wSt = "warn";
+    wMsg = `سكون هوا تام (~${uSpray} كم/س أقل من 3) — الرذاذ بيفضل معلق واتجاهه عشوائي.`;
+  }
+  factors.push({
+    id: "wind",
+    key: target === "tree" ? "الهوا عند الشجر (5م)" : "الهوا عند الزرع (1–2م)",
+    status: wSt, msg: wMsg, raw: `~${Math.round(uSpray)} / هبّات ~${Math.round(gSpray)} كم/س`
+  });
+
+  // 3) الانقلاب الحراري الصحراوي (صباحاً rad < 220، عصراً rad < 120، ليلاً كسر فوق 10.5 كم/س)
+  const isNightHr = (h.hour < day.sunriseHr || h.hour > day.sunsetHr || (radForHr !== null && radForHr < 20));
+  const isMorning = h.hour < 12;
+  const lowSolar  = radForHr !== null
+    ? (isMorning ? radForHr < 220 : radForHr < 120)
+    : (isMorning ? h.hour <= day.sunriseHr + 1 : h.hour >= day.sunsetHr);
+
+  let iSt = "ok", iMsg = "مفيش انقلاب حراري.";
+  const windBreak = isNightHr ? 10.5 : 8.0;
+  const windStrongInv = isNightHr ? 6.0 : 5.0;
+  if (lowSolar && h.cloud < 45 && h.wind < windBreak) {
+    if (h.wind < windStrongInv) {
+      iSt = "bad";
+      iMsg = isNightHr
+        ? `انقلاب حراري ليلي (سما صافية ورياح ${h.wind.toFixed(0)} كم/س أقل من 6) — الرذاذ بيتعلق كسحابة وينجرف بعيد.`
+        : `انقلاب حراري صباحي/مسائي (إشعاع ضعيف وسما صافية ورياح ${h.wind.toFixed(0)} كم/س) — استنى الشمس تدفي الأرض.`;
+    } else {
+      iSt = "warn";
+      iMsg = `احتمال انقلاب حراري خفيف (رياح ${h.wind.toFixed(0)} كم/س وسما صافية) — بشبوري خشن للجهازي فقط، وللملامسة استنى ساعة «مناسب».`;
+    }
+  }
+  factors.push({
+    id: "inv", key: "الانقلاب الحراري", status: iSt, msg: iMsg,
+    raw: radForHr !== null ? `إشعاع ${radForHr} W/m² · رياح ${h.wind.toFixed(0)}` : `سحاب ${h.cloud}% · رياح ${h.wind.toFixed(0)}`
+  });
+
+  // 4) الشبورة والتبخر والرطوبة (تفريق dtHigh عن dtLow وتحذير لسعة النحاس عند بطء الجفاف)
+  const isFogNow = (h.wcode === 45 || h.wcode === 48 || (h.vis !== null && h.vis < 1000));
+  const hasActualDew = (h.dewSpread <= 1.2 || h.rh >= 92);
+  let dSt = "ok", dId = "dt", dMsg = "مثالي (ΔT بين 2° و8°).", dRaw = `ΔT ${dt}° · رطوبة ${h.rh}%`;
+
+  if (isFogNow) {
+    dSt = "bad"; dRaw = `شبورة كثيفة · رطوبة ${h.rh}%`;
+    dMsg = "فيه شبورة كثيفة — ممنوع الرش قطعياً، الرذاذ هيتعلق في الجو ويسيل على الأرض.";
+  } else if (dt > 10.0) {
+    dSt = "bad"; dId = "dtHigh";
+    dMsg = `تبخر عالي جداً (ΔT = ${dt}°) — القطرات بتتبخر في الهوا قبل الورقة.`;
+  } else if (dt > 8.0) {
+    dSt = "warn"; dId = "dtHigh";
+    dMsg = `بداية تبخر (ΔT = ${dt}°) — بشبوري خشن + زوّد كمية المية شوية (للجهازي؛ أما الملامسة والأكاروس فانتظر ساعة «مناسب»).`;
+  } else if (dt < 1.5) {
+    dId = "dtLow";
+    if (hasActualDew || iSt === "bad") {
+      dSt = "bad";
+      dMsg = hasActualDew
+        ? `ندى فعلي وبطء تبخر شديد (ΔT = ${dt}°) — خطر سيلان المبيد ولسعة مركبات النحاس.`
+        : `بطء تبخر شديد مع انقلاب حراري (ΔT = ${dt}°) — القطرات تفضل معلقة وتنجرف بعيد.`;
+    } else {
+      dSt = "warn";
+      dMsg = `رطوبة عالية وبطء جفاف (ΔT = ${dt}°) — تجنّب مركبات النحاس على النموات الغضة، والقطرات الكبيرة بتبطّئ الجفاف وتزوّد السيلان.`;
+    }
+  } else if (dt < 2.0) {
+    dSt = "warn"; dId = "dtLow";
+    dMsg = `رطوبة عالية وبطء جفاف (ΔT = ${dt}°) — خطر سيلان ولسعة النحاس على النموات الغضة (للأمان مع الفطريات انتظر ساعة «مناسب»).`;
+  }
+  factors.push({ id: dId, key: isFogNow ? "الشبورة والرطوبة" : "التبخر (ΔT)", status: dSt, msg: dMsg, raw: dRaw });
+
+  // 5) فحص ندى الغروب والمساء (يشمل ساعة الغروب نفسها — ندى فعلي خلال ساعتين يخفض الحالة لـ "حذر")
+  const extraNotes = [];
+  if (h.hour >= day.sunsetHr) {
+    let dewIn2h = false, dewIn3h = false;
+    for (let j = idx + 1; j <= Math.min(hourlyList.length - 1, idx + 3); j++) {
+      const ds = hourlyList[j].dewSpread;
+      if (j <= idx + 2 && ds <= 1.5) dewIn2h = true;
+      if (ds <= 2.0) dewIn3h = true;
+    }
+    if (dewIn2h) {
+      factors.push({
+        id: "dew", key: "ندى قريب", status: "warn", raw: "خلال ساعتين",
+        msg: "هيتكوّن ندى فعلي خلال ساعتين بعد الرش — سيلان الندى يغسل الرش ويشجّع الأعفان والفطريات."
+      });
+    } else if (dewIn3h) {
+      extraNotes.push("هيتكوّن ندى خلال 3 ساعات — الرش المائي ممكن يطوّل بلل الورق ويشجّع الفطريات.");
+    }
+  }
+
+  // 6) الحرارة وسلامة الورق (الزيوت/الكبريت + فاصل 14–21 يوم، والنحاس مرتبط بـ ΔT < 2°)
+  let tSt = "ok", tMsg = "الحرارة آمنة لكل أنواع الرش.";
+  if (h.temp >= 36) {
+    tSt = "bad"; tMsg = `حرارة حارقة (${h.temp.toFixed(0)}°) — خطر لسعة للورق والثمار، أجّل للصبح بدري أو أول الليل.`;
+  } else if (h.temp >= 34) {
+    tSt = "warn";
+    tMsg = `حرارة عالية (${h.temp.toFixed(0)}°) — مسموح فقط للرشات الباردة زي الكاولين (ممنوع الزيوت والكبريت والمستحلبات EC).`;
+  } else if (h.temp >= 30) {
+    extraNotes.push(`تنبيه حرارة (${h.temp.toFixed(0)}°): ممنوع رش الزيوت المعدنية والكبريت والمستحلبات EC (وتذكّر فاصل 14–21 يوم بين الزيت والكبريت).`);
+    tMsg = `جو دافي (${h.temp.toFixed(0)}°) — مناسب للرش المائي العادي فقط.`;
+  } else if (h.temp < 10) {
+    extraNotes.push(`جو بارد (${h.temp.toFixed(0)}°): امتصاص المبيدات الجهازية ومبيدات الحشائش بيكون أبطأ شوية.`);
+  }
+  factors.push({ id: "heat", key: "الحرارة", status: tSt, msg: tMsg, raw: `${h.temp.toFixed(0)}°` });
+
+  if (h.vpd >= 3.0) {
+    extraNotes.push(`جفاف هوا عالي (VPD ${h.vpd} kPa): الثغور مقفولة وامتصاص الجهازي والسماد الورقي ضعيف — الأفضل الصبح بدري.`);
+  }
+
+  const hasBad  = factors.some(f => f.status === "bad");
+  const hasWarn = factors.some(f => f.status === "warn");
+  const status = hasBad ? "bad" : hasWarn ? "warn" : "ok";
+  const label  = status === "ok" ? "مناسب" : status === "warn" ? "حذر" : "أجّل";
+  const cls    = status === "ok" ? "" : status === "warn" ? "warn" : "danger";
+
+  return { status, label, cls, factors, extraNotes };
+}
+
+function warnTipForHours(warnItems) {
+  const ids = new Set();
+  for (const x of warnItems) {
+    for (const f of x.res.factors) if (f.status === "warn") ids.add(f.id);
+  }
+  const tips = [];
+  if (ids.has("wind") || ids.has("inv")) tips.push("بشبوري خشن للجهازي فقط");
+  if (ids.has("dtHigh")) tips.push("زوّد كمية المية شوية (تبخر)");
+  if (ids.has("dtLow")) tips.push("بطء جفاف — تجنّب النحاس");
+  if (ids.has("dew")) tips.push("ندى قريب خلال ساعتين");
+  if (ids.has("rain")) tips.push("مطر قادم — للجهازي بمادة لاصقة فقط");
+  if (ids.has("heat")) tips.push("رش بارد فقط بدون زيوت أو كبريت");
+  return tips.length ? tips.join(" + ") : "بحذر";
+}
+
+function summarizeSprayDay(dayIdx, target) {
+  const day = WEATHER.forecastDays[dayIdx];
+  const start = WEATHER.hourly.findIndex(h => h.date === day.date);
+  if (start === -1) return { ended: false, status: "bad", label: "غير متاح", shortWindow: "—", text: "غير متاح", cls: "warn", maxDisplayHr: day.sunsetHr };
+
+  const hotDay = day.tMax >= 34;
+  const flowering = hasFloweringCrop();
+  const maxHr = hotDay ? 22 : (flowering ? Math.min(22, day.sunsetHr + 2) : day.sunsetHr);
+  const hrFrom = dayIdx === 0 ? Math.max(day.sunriseHr, WEATHER.nowHour) : day.sunriseHr;
+
+  if (dayIdx === 0 && hrFrom > maxHr) {
+    return { ended: true, status: "ended", label: "انتهى اليوم", shortWindow: "—", text: "", cls: "", maxDisplayHr: day.sunsetHr };
+  }
+
+  const dayOk = [], dayWarn = [], eveOk = [], eveWarn = [];
+  let dayOilWarn = false, eveOilWarn = false;
+  for (let i = start; i < WEATHER.hourly.length && WEATHER.hourly[i].date === day.date; i++) {
+    const h = WEATHER.hourly[i];
+    if (h.hour < hrFrom || h.hour > maxHr) continue;
+    const res = evaluateSprayHour(WEATHER.hourly, i, target, day);
+    const hasOil = res.extraNotes.some(n => n.includes("الزيوت"));
+    if (h.hour <= day.sunsetHr) {
+      if (res.status === "ok") { dayOk.push(h.hour); if (hasOil) dayOilWarn = true; }
+      else if (res.status === "warn") dayWarn.push({ hr: h.hour, res });
+    } else if (hotDay || flowering) {
+      if (res.status === "ok") { eveOk.push(h.hour); if (hasOil) eveOilWarn = true; }
+      else if (res.status === "warn") eveWarn.push({ hr: h.hour, res });
+    }
+  }
+
+  if (dayIdx === 0 && WEATHER.nowHour > day.sunsetHr && eveOk.length === 0 && eveWarn.length === 0) {
+    return { ended: true, status: "ended", label: "انتهى اليوم", shortWindow: "—", text: "", cls: "", maxDisplayHr: day.sunsetHr };
+  }
+
+  const showEve = (hotDay && (dayOk.length === 0 || eveOk.length > 0 || eveWarn.length > 0))
+               || (flowering && (eveOk.length > 0 || eveWarn.length > 0 || dayOk.length === 0));
+  const maxDisplayHr = showEve ? maxHr : day.sunsetHr;
+
+  const okR  = groupContiguousHours(dayOk);
+  const eOkR = groupContiguousHours(eveOk);
+  const allWarn = dayWarn.concat(showEve ? eveWarn : []);
+  const wR   = groupContiguousHours(allWarn.map(x => x.hr));
+
+  if (okR.length) {
+    const [a0, b0] = okR[0];
+    return {
+      ended: false, status: "ok", label: "مناسب", cls: "", maxDisplayHr,
+      shortWindow: a0 === b0 ? fmtHr(a0) : `${fmtHr(a0)} – ${fmtHr(b0)}`,
+      text: `مناسب ${formatHourRanges(okR)}${dayOilWarn ? " (بدون زيوت/كبريت فوق 30°)" : ""}`
+    };
+  }
+  if (eOkR.length) {
+    const [a0, b0] = eOkR[0];
+    return {
+      ended: false, status: "ok", label: "مناسب مساءً", cls: "", maxDisplayHr,
+      shortWindow: `مساءً ${a0 === b0 ? fmtHr(a0) : fmtHr(a0) + "–" + fmtHr(b0)}`,
+      text: `${hotDay ? "النهار حامي — " : ""}مناسب أول الليل ${formatHourRanges(eOkR)}${eveOilWarn ? " (بدون زيوت/كبريت فوق 30°)" : ""}`
+    };
+  }
+  if (wR.length) {
+    const [a0, b0] = wR[0];
+    const tip = warnTipForHours(allWarn);
+    return {
+      ended: false, status: "warn", label: "حذر", cls: "warn", maxDisplayHr,
+      shortWindow: `حذر ${a0 === b0 ? fmtHr(a0) : fmtHr(a0) + "–" + fmtHr(b0)}`,
+      text: `يمشي بحذر (${tip}) ${formatHourRanges(wR)}`
+    };
+  }
+  return {
+    ended: false, status: "bad", label: "أجّل الرش", cls: "danger", maxDisplayHr,
+    shortWindow: "أجّله",
+    text: "أجّل الرش اليوم (الهوا أو الحرارة أو الشتاء غير مناسبين)"
+  };
+}
+
+/* =========================================================================
+   4. سحب البيانات ومعالجتها (بما فيها إصلاح إزاحة مطر منتصف الليل والشبورة)
+   ========================================================================= */
+async function refreshWeather(showFeedback = false) {
+  const banner = document.getElementById("banner");
+  const btn = document.getElementById("btnRefresh");
+  banner.className = "banner show-load";
+  banner.textContent = "جاري تحديث حالة الجو...";
+  btn.disabled = true;
+
+  const lat = CFG.lat.toFixed(6), lon = CFG.lon.toFixed(6);
+  const mainUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,surface_pressure,soil_temperature_6cm,shortwave_radiation,weather_code,visibility,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,vapor_pressure_deficit,et0_fao_evapotranspiration` +
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset` +
+    `&timezone=auto&past_days=7&forecast_days=6`;
+  const mUrl = (m) =>
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=5&models=${m}`;
+
+  try {
+    const [rMain, rE, rG, rI] = await Promise.allSettled([
+      fetch(mainUrl).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch(mUrl("ecmwf_ifs025")).then(r => r.ok ? r.json() : null),
+      fetch(mUrl("gfs_seamless")).then(r => r.ok ? r.json() : null),
+      fetch(mUrl("icon_seamless")).then(r => r.ok ? r.json() : null)
+    ]);
+
+    if (rMain.status !== "fulfilled" || !rMain.value?.daily) throw new Error("network");
+
+    const bundle = {
+      fetchedAt: Date.now(),
+      lat: CFG.lat, lon: CFG.lon,
+      main: rMain.value,
+      models: {
+        ecmwf: rE.status === "fulfilled" ? rE.value : null,
+        gfs:   rG.status === "fulfilled" ? rG.value : null,
+        icon:  rI.status === "fulfilled" ? rI.value : null
+      }
+    };
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(bundle)); } catch (e) {}
+
+    IS_OFFLINE = false;
+    WEATHER = processBundle(bundle);
+    SPRAY_DAY = null;
+    SPRAY_HOUR = null;
+    syncDefaultSprayTarget();
+    banner.className = "banner";
+    renderAll();
+    if (showFeedback) toast("تم تحديث حالة الجو");
+  } catch (err) {
+    let ok = false;
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached?.main && Math.abs((cached.lat ?? 999) - CFG.lat) < 0.01 && Math.abs((cached.lon ?? 999) - CFG.lon) < 0.01) {
+        const processed = processBundle(cached);
+        if (processed) {
+          IS_OFFLINE = true;
+          WEATHER = processed;
+          syncDefaultSprayTarget();
+          banner.className = "banner show-stale";
+          banner.textContent = `مفيش إنترنت — معروض آخر تحديث محفوظ (${formatTimeAgo(cached.fetchedAt)})`;
+          renderAll();
+          ok = true;
+        }
+      }
+    } catch (e) {}
+    if (!ok) {
+      banner.className = "banner show-err";
+      banner.textContent = "تعذر الاتصال بالإنترنت ولا توجد بيانات حديثة محفوظة.";
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function processBundle(bundle) {
+  const m = bundle.main;
+  const tz = m.timezone || "Africa/Cairo";
+  const todayStr = getDateStrInTz(tz, 0);
+  const nowHour  = getHourInTz(tz);
+
+  const dt = m.daily.time || [];
+  const todayIdx = dt.indexOf(todayStr);
+  if (todayIdx === -1) return null;
+
+  const hourly = [];
+  const ht = m.hourly.time || [];
+  for (let i = 0; i < ht.length; i++) {
+    const tStr = ht[i];
+    const temp = Number(m.hourly.temperature_2m[i] ?? 20);
+    const rh   = Math.round(Number(m.hourly.relative_humidity_2m[i] ?? 50));
+    const dew  = Number(m.hourly.dew_point_2m[i] ?? (temp - 8));
+    const pres = Number(m.hourly.surface_pressure?.[i] ?? 1013.25);
+    const soil6Raw = m.hourly.soil_temperature_6cm?.[i];
+    const soil6 = (soil6Raw !== null && soil6Raw !== undefined && !isNaN(soil6Raw)) ? Number(soil6Raw) : null;
+    const radRaw = m.hourly.shortwave_radiation?.[i];
+    const rad = (radRaw !== null && radRaw !== undefined && !isNaN(radRaw)) ? Math.round(Number(radRaw)) : null;
+    const wcode = Number(m.hourly.weather_code?.[i] ?? 0);
+    const visRaw = m.hourly.visibility?.[i];
+    const vis = (visRaw !== null && visRaw !== undefined && !isNaN(visRaw)) ? Number(visRaw) : null;
+    const wind = Number(m.hourly.wind_speed_10m[i] ?? 0);
+
+    hourly.push({
+      idx: i, time: tStr, date: tStr.slice(0, 10), hour: parseInt(tStr.slice(11, 13), 10),
+      temp, rh, dew, pres, soil6, rad, wcode, vis,
+      dewSpread: Number((temp - dew).toFixed(1)),
+      deltaT: calcDeltaT(temp, rh, pres),
+      rain: Number(m.hourly.precipitation[i] ?? 0),
+      rainProb: Math.round(Number(m.hourly.precipitation_probability?.[i] ?? 0)),
+      cloud: Math.round(Number(m.hourly.cloud_cover[i] ?? 0)),
+      wind,
+      gust: Number(m.hourly.wind_gusts_10m[i] ?? wind),
+      vpd: Number(m.hourly.vapor_pressure_deficit?.[i] ?? 1.0)
+    });
+  }
+
+  const nowIdx = hourly.findIndex(h => h.date === todayStr && h.hour === nowHour);
+
+  // ربط كل قراءة مطر بساعتها الفعلية (الساعة السابقة للطابع الزمني — 00:00 تعود لـ 23:00 اليوم السابق!)
+  const rainSlotsByDate = {};
+  for (let i = 1; i < hourly.length; i++) {
+    const prev = hourly[i - 1];
+    const curSlot = hourly[i];
+    rainSlotsByDate[prev.date] = rainSlotsByDate[prev.date] || [];
+    rainSlotsByDate[prev.date].push({ hour: prev.hour, rain: curSlot.rain, prob: curSlot.rainProb });
+  }
+
+  // بلل الأوراق الحقيقي (Hysteresis ساعة واحدة عند RH >= 82 + نافذة رجعية 18 ساعة)
+  const isRawWet = (h) => (((h.dewSpread <= 1.2 || h.rh >= 92) && h.wind < 10) || h.rain >= 0.2);
+  const wetFlags = hourly.map(isRawWet);
+  for (let i = 1; i < hourly.length - 1; i++) {
+    if (!wetFlags[i] && wetFlags[i - 1] && wetFlags[i + 1] && hourly[i].rh >= 82) wetFlags[i] = true;
+  }
+  const wetEvents = [];
+  let streak = [];
+  const commitStreak = () => {
+    if (!streak.length) return;
+    const endH = streak[streak.length - 1];
+    const hoursAgo = nowIdx >= 0 ? (nowIdx - endH.idx) : 0;
+    if (hoursAgo <= 18 && hoursAgo >= -72) {
+      const len = streak.length;
+      const avgT = Number((streak.reduce((s, x) => s + x.temp, 0) / len).toFixed(1));
+      wetEvents.push({ endDate: endH.date, len, avgT, justCompleted: hoursAgo >= 0 && hoursAgo <= 18 });
+    }
+    streak = [];
+  };
+  for (let i = 0; i < hourly.length; i++) {
+    if (wetFlags[i]) streak.push(hourly[i]);
+    else commitStreak();
+  }
+  commitStreak();
+
+  // ملاءمة البياض الدقيقي في المانجو (إزالة قيد minRh >= 35 الأعمى في ربيع غرب الدلتا! عتبة >= 18% مع tMax < 33 و tMin >= 11 و pmHrs >= 8)
+  const checkPmDay = (dateStr, rainDay, tMaxDay, tMinDay) => {
+    const hrs = hourly.filter(h => h.date === dateStr);
+    if (!hrs.length) return false;
+    const minRh = Math.min(...hrs.map(h => h.rh));
+    const pmHrs = hrs.filter(h => h.rain < 0.2 && h.rh >= 65 && h.rh <= 90 && h.temp >= 13 && h.temp <= 28).length;
+    return rainDay < 2.0 && tMaxDay < 33 && tMinDay >= 11 && minRh >= 18 && pmHrs >= 8;
+  };
+
+  const pastDays = [];
+  for (let i = Math.max(0, todayIdx - 7); i < todayIdx; i++) {
+    const etRaw = m.daily.et0_fao_evapotranspiration[i];
+    const rn = Number(m.daily.precipitation_sum[i] ?? 0);
+    const tx = Number(m.daily.temperature_2m_max[i] ?? 24);
+    const tn = Number(m.daily.temperature_2m_min[i] ?? 12);
+    pastDays.push({
+      date: dt[i],
+      et0: (etRaw !== null && etRaw !== undefined && !isNaN(etRaw)) ? Number(etRaw) : null,
+      rain: rn,
+      pmSuitable: checkPmDay(dt[i], rn, tx, tn)
+    });
+  }
+
+  const validPastET = pastDays.map(d => d.et0).filter(v => v !== null);
+  const fallbackPastET = validPastET.length ? validPastET.reduce((a, b) => a + b, 0) / validPastET.length : null;
+
+  const forecastDays = [];
+  for (let off = 0; off < 5; off++) {
+    const idx = todayIdx + off;
+    if (idx >= dt.length) break;
+    const date = dt[idx];
+    const dayHrs = hourly.filter(h => h.date === date);
+    const dawnHrs = dayHrs.filter(h => h.hour >= 2 && h.hour <= 7);
+    const citrusFreezeHrs = dayHrs.filter(h => h.hour >= 0 && h.hour <= 8);
+    const remHrs = off === 0 ? dayHrs.filter(h => h.hour >= nowHour) : dayHrs;
+
+    // الشروق والغروب بالدقائق
+    const srRaw = m.daily.sunrise?.[idx] || "";
+    const ssRaw = m.daily.sunset?.[idx] || "";
+    const srH = srRaw.length >= 16 ? parseInt(srRaw.slice(11, 13), 10) : 6;
+    const srM = srRaw.length >= 16 ? parseInt(srRaw.slice(14, 16), 10) : 45;
+    const ssH = ssRaw.length >= 16 ? parseInt(ssRaw.slice(11, 13), 10) : 17;
+    const ssM = ssRaw.length >= 16 ? parseInt(ssRaw.slice(14, 16), 10) : 0;
+    const sunriseHr = srM > 15 ? srH + 1 : srH;
+    const sunsetHr  = ssM >= 20 ? ssH : ssH - 1;
+    const fmtClock = (h, min) => {
+      const mStr = String(min).padStart(2, "0");
+      return h < 12 ? `${h}:${mStr} ص` : h === 12 ? `12:${mStr} ظ` : `${h - 12}:${mStr} م`;
+    };
+    const sunriseTxt = fmtClock(srH, srM);
+    const sunsetTxt  = fmtClock(ssH, ssM);
+
+    // الصقيع الإشعاعي ساعة بساعة — قصر rh >= 96 في الشبورة على حالة vis === null فقط لحماية رصد الصقيع الأبيض!
+    let lowLeafMin = 99, treeLeafMin = 99, dawnTMin = 99;
+    let lowHrObj = null, treeHrObj = null;
+    const checkFogHr = (h) => (h.wcode === 45 || h.wcode === 48 || (h.vis !== null && h.vis < 1000) || (h.vis === null && h.rh >= 96 && h.wind < 5));
+
+    for (const h of (dawnHrs.length ? dawnHrs : dayHrs)) {
+      const isFog = checkFogHr(h);
+      const fogF   = isFog ? 0.2 : 1.0;
+      const cloudF = Math.max(0.1, 1 - 0.85 * (h.cloud / 100));
+      const windF  = h.wind <= 5 ? 1.0 : h.wind >= 16 ? 0.15 : 1 - 0.85 * ((h.wind - 5) / 11);
+      const dryF   = h.rh >= 90 ? 0.65 : h.rh <= 40 ? 1.0 : 1 - 0.35 * ((h.rh - 40) / 50);
+
+      const leafLow  = h.temp - 3.8 * cloudF * windF * dryF * fogF;
+      const leafTree = h.temp - 2.0 * cloudF * windF * dryF * fogF;
+
+      if (h.temp < dawnTMin) dawnTMin = h.temp;
+      if (leafLow < lowLeafMin)   { lowLeafMin = leafLow;   lowHrObj = h; }
+      if (leafTree < treeLeafMin) { treeLeafMin = leafTree; treeHrObj = h; }
+    }
+    const hasDawnFog = lowHrObj ? checkFogHr(lowHrObj) : false;
+
+    // تجمد ثمار فالنسيا الناضجة: فحص كامل نافذة الليل والفجر 00:00–08:00
+    let cStreak = 0, maxCitrusFreezeStreak = 0;
+    for (const h of citrusFreezeHrs) {
+      if (h.temp <= -1.7) { cStreak++; if (cStreak > maxCitrusFreezeStreak) maxCitrusFreezeStreak = cStreak; }
+      else cStreak = 0;
+    }
+
+    const tMax = Number(m.daily.temperature_2m_max[idx] ?? 24);
+    const tMin = Number(m.daily.temperature_2m_min[idx] ?? 12);
+    if (dawnTMin === 99) { dawnTMin = tMin; lowLeafMin = tMin; treeLeafMin = tMin; }
+    dawnTMin    = Number(dawnTMin.toFixed(1));
+    lowLeafMin  = Number(lowLeafMin.toFixed(1));
+    treeLeafMin = Number(treeLeafMin.toFixed(1));
+    const dawnIsUpcoming = (off >= 1) || (off === 0 && nowHour < sunriseHr);
+
+    const soilVals = dayHrs.map(h => h.soil6).filter(v => v !== null);
+    const soil6Avg = soilVals.length ? Number((soilVals.reduce((a, b) => a + b, 0) / soilVals.length).toFixed(1)) : null;
+    const soil6Min = soilVals.length ? Number(Math.min(...soilVals).toFixed(1)) : null;
+
+    // مناخ اليوم لتعديل Kc الجاف (مقيد بنطاق FAO-56 القياسي: u2 in [1,6] و minRh in [20,80])
+    const rawMinRh = dayHrs.length ? Math.min(...dayHrs.map(h => h.rh)) : 45;
+    const rawU2Ms  = dayHrs.length ? (dayHrs.reduce((s, h) => s + h.wind, 0) / dayHrs.length) * 0.75 / 3.6 : 2.0;
+    const minRhClamped = Math.max(20, Math.min(80, rawMinRh));
+    const avgU2Clamped = Math.max(1.0, Math.min(6.0, rawU2Ms));
+
+    const rainSum  = Number(m.daily.precipitation_sum[idx] ?? 0);
+    const rainProb = Math.round(Number(m.daily.precipitation_probability_max?.[idx] ?? 0));
+    const pmDaySuitable = checkPmDay(date, rainSum, tMax, tMin);
+
+    // ساعات المطر الحقيقية (مع نقل 00:00 لـ 11 م اليوم السابق) + قصر eveningRainSum على المساء/الليل الفعلي واستبعاد الماضي اليوم
+    const dayRainSlots = rainSlotsByDate[date] || [];
+    const rHrs = dayRainSlots.filter(s => s.rain >= 0.4 || (s.rain >= 0.1 && s.prob >= 40)).map(s => s.hour);
+    const rainWindow = formatHourRanges(groupContiguousHours(rHrs));
+
+    const eveRainSlots = dayRainSlots.filter(s => (s.hour >= sunsetHr - 2 || s.hour <= 3) && !(off === 0 && s.hour < nowHour));
+    const eveningRainSum = Number(eveRainSlots.reduce((acc, s) => acc + s.rain, 0).toFixed(1));
+    const eveRainWetHrs = eveRainSlots.filter(s => s.rain >= 0.2).map(s => dayHrs.find(x => x.hour === s.hour)).filter(Boolean);
+    const eveningRainAvgT = eveRainWetHrs.length
+      ? Number((eveRainWetHrs.reduce((a, x) => a + x.temp, 0) / eveRainWetHrs.length).toFixed(1))
+      : dawnTMin;
+
+    const remRainSlots = off === 0 ? dayRainSlots.filter(s => s.hour >= nowHour) : dayRainSlots;
+    const remRainSum  = Number(remRainSlots.reduce((acc, s) => acc + s.rain, 0).toFixed(1));
+    const remRainProb = remRainSlots.length ? Math.max(...remRainSlots.map(s => s.prob)) : 0;
+
+    // مقارنة الـ 3 نماذج العالمية
+    const models = [];
+    for (const [k, lbl] of [["ecmwf", "الأوروبي"], ["gfs", "الأمريكي"], ["icon", "الألماني"]]) {
+      const src = bundle.models[k];
+      if (src?.daily?.time) {
+        const mi = src.daily.time.indexOf(date);
+        if (mi !== -1 && src.daily.temperature_2m_max[mi] != null) {
+          models.push({
+            label: lbl,
+            tMax: Number(src.daily.temperature_2m_max[mi]),
+            tMin: Number(src.daily.temperature_2m_min[mi]),
+            rain: Number(src.daily.precipitation_sum[mi] ?? 0)
+          });
+        }
+      }
+    }
+    let tempSpreadTxt = "نموذج مدمج";
+    if (models.length >= 2) {
+      const mx = models.map(x => x.tMax), mn = models.map(x => x.tMin);
+      const sp = Math.round(Math.max(Math.max(...mx) - Math.min(...mx), Math.max(...mn) - Math.min(...mn)));
+      tempSpreadTxt = sp <= 1 ? "النماذج متفقة (±1°)" : `خلاف ${sp}° بين النماذج`;
+    }
+
+    // ذروة الرياح المتصلة
+    let peakWindHr = 14, peakWindScore = -1;
+    const windyHrs = [];
+    for (const h of dayHrs) {
+      const sc = 0.65 * h.wind + 0.35 * h.gust;
+      if (sc > peakWindScore) { peakWindScore = sc; peakWindHr = h.hour; }
+      if (h.wind >= 14 || h.gust >= 26) windyHrs.push(h.hour);
+    }
+    const wRanges = groupContiguousHours(windyHrs);
+    const mainWRange = wRanges.find(([a, b]) => peakWindHr >= a && peakWindHr <= b) || wRanges[0];
+    const windWindow = !mainWRange
+      ? `ذروته ${fmtHr(peakWindHr)}`
+      : mainWRange[0] === mainWRange[1]
+      ? `ذروته ${fmtHr(mainWRange[0])}`
+      : `${fmtHr(mainWRange[0])} – ${fmtHr(mainWRange[1])}`;
+
+    const avgPeriod = (a, b) => {
+      const arr = dayHrs.filter(h => h.hour >= a && h.hour <= b);
+      if (!arr.length) return { w: 0, g: 0 };
+      return {
+        w: Math.round(arr.reduce((s, x) => s + x.wind, 0) / arr.length),
+        g: Math.round(Math.max(...arr.map(x => x.gust)))
+      };
+    };
+    const windPeriods = { morning: avgPeriod(6, 11), noon: avgPeriod(12, 17), evening: avgPeriod(18, 23) };
+
+    const etRaw   = m.daily.et0_fao_evapotranspiration[idx];
+    const et0     = (etRaw !== null && etRaw !== undefined && !isNaN(etRaw)) ? Number(etRaw) : fallbackPastET;
+    const windMax = Number(m.daily.wind_speed_10m_max[idx] ?? 0);
+    const gustMax = Number(m.daily.wind_gusts_10m_max[idx] ?? 0);
+    const maxVpd  = Number((dayHrs.length ? Math.max(...dayHrs.map(h => h.vpd)) : 1.5).toFixed(2));
+
+    const remTMax    = remHrs.length ? Math.max(...remHrs.map(h => h.temp)) : 0;
+    const remMaxVpd  = remHrs.length ? Number(Math.max(...remHrs.map(h => h.vpd)).toFixed(2)) : 0;
+    const remGustMax = remHrs.length ? Math.max(...remHrs.map(h => h.gust)) : 0;
+
+    forecastDays.push({
+      off, date, label: formatDay(date, off),
+      sunriseHr, sunsetHr, sunriseTxt, sunsetTxt,
+      tMax, tMin, minRhClamped, avgU2Clamped,
+      dawnTMin, lowLeafMin, treeLeafMin, dawnIsUpcoming, hasDawnFog,
+      maxCitrusFreezeStreak,
+      lowHrMeta:  lowHrObj  ? { hr: lowHrObj.hour,  t: lowHrObj.temp,  dew: lowHrObj.dew,  cloud: lowHrObj.cloud,  wind: Number(lowHrObj.wind.toFixed(1)) } : null,
+      treeHrMeta: treeHrObj ? { hr: treeHrObj.hour, t: treeHrObj.temp, dew: treeHrObj.dew, cloud: treeHrObj.cloud, wind: Number(treeHrObj.wind.toFixed(1)) } : null,
+      soil6Avg, soil6Min, pmDaySuitable,
+      rainSum, eveningRainSum, eveningRainAvgT, rainProb, rainWindow, et0,
+      windMax, gustMax, maxVpd,
+      peakWindHr, windWindow, windPeriods,
+      remTMax, remMaxVpd, remGustMax, remRainSum, remRainProb,
+      models, tempSpreadTxt
+    });
+  }
+
+  const cur = hourly.find(h => h.date === todayStr && h.hour === nowHour) || hourly.find(h => h.date === todayStr) || hourly[0];
+  return { fetchedAt: bundle.fetchedAt, tz, todayStr, nowHour, cur, hourly, rainSlotsByDate, pastDays, forecastDays, wetEvents };
+}
+
+/* =========================================================================
+   5. محرك التنبيهات المتوازن (بلا إرهاق إنذار ولا عمى وبائي ولا خرافة تدخين)
+   ========================================================================= */
+function frostWhenText(day) {
+  return day.off === 0 ? "فجر النهاردة"
+       : day.off === 1 ? "فجر بكرة (الليلة)"
+       : day.off === 2 ? "فجر بعد بكرة"
+       : `فجر ${day.label.wday}`;
+}
+
+function wetEventDayLabel(ev, days) {
+  if (ev.justCompleted) return "الليلة اللي فاتت";
+  const d = days.find(x => x.date === ev.endDate);
+  return d ? d.label.rel : "قريباً";
+}
+
+function pickTopWet(list) {
+  if (!list.length) return null;
+  return list.sort((a, b) => (b.justCompleted - a.justCompleted) || (b.len - a.len))[0];
+}
+
+function evaluateAlerts(days) {
+  const out = [];
+  const next3 = days.slice(0, 3);
+  const upcomingDawns = days.filter(d => d.dawnIsUpcoming).slice(0, 3);
+  const wetEvents = WEATHER.wetEvents || [];
+
+  const add = (lvl, crop, dayTxt, title, meta, impact, action, science) => {
+    out.push({ lvl, rank: lvl === "danger" ? 3 : lvl === "warn" ? 2 : 1, crop, day: dayTxt, title, meta, impact, action, science });
+  };
+
+  if (CFG.salinity !== "low") {
+    const saltFlushDay = next3.find(d => d.remRainSum >= 3.0 && d.remRainSum <= 12.0 && d.remRainProb >= 40);
+    if (saltFlushDay) {
+      const cm = rainConsensusMeta(saltFlushDay);
+      add("warn", "ملوحة البير", saltFlushDay.label.rel,
+        "صدمة ملوحة محتملة مع الشتاء الخفيف",
+        `احتمال ${saltFlushDay.rainProb}% · ${cm.agreeTxt}`,
+        "المطر الخفيف (3–12 مم) بيزُق الأملاح المتجمعة على حواف التنقيط لجوه قلب الجذور لو وقّفت الموتور.",
+        "شغّل التنقيط أثناء أو بعد المطر الخفيف مباشرة لطرد الأملاح لتحت منطقة الجذور.",
+        `كمية متوقعة ${saltFlushDay.remRainSum.toFixed(1)} مم مع ملوحة مياه البير.`
+      );
+    }
+  }
+
+  // --- 1. مانجو زبدية ---
+  if (CFG.crops.mango.active) {
+    const st = CFG.crops.mango.stage;
+    const warnFrost = st === "flowering" ? 3.5 : 2.0;
+    const dangFrost = st === "flowering" ? 1.5 : 0.5;
+    const cold = upcomingDawns.filter(d => d.treeLeafMin <= warnFrost).sort((a, b) => a.treeLeafMin - b.treeLeafMin)[0];
+    if (cold) {
+      const sev = cold.treeLeafMin <= dangFrost;
+      const hm = cold.treeHrMeta;
+      add(sev ? "danger" : "warn", "مانجو", frostWhenText(cold),
+        sev ? "خطر صقيع على أطراف وتاج المانجو" : "ليلة برد شديد على المانجو",
+        cold.tempSpreadTxt,
+        st === "flowering" ? "ممكن تحرق شماريخ التزهير وتوقّع العقد الصغير." : "ممكن تلسع الأطراف الطرية والبراعم في قمة الشجرة.",
+        "التنقيط تحت الشجر المعمر (5م) مش بيرفع حرارة القمة؛ ادعم الشجر مسبقاً برش بوتاسيوم/سيليكات قبل الموجة، وفي الصقيع الشديد استخدم تدفئة مباشرة أو رشاشات إن وُجدت وامنع الأزوت.",
+        hm ? `الساعة ${fmtHr(hm.hr)}: هواء ${hm.t.toFixed(1)}° (ندى ${hm.dew.toFixed(1)}° · سحاب ${hm.cloud}% · هوا ${hm.wind} كم/س) ← تاج الشجر ~${cold.treeLeafMin}°.`
+           : `عند تاج الشجر ~${cold.treeLeafMin}°.`
+      );
+    }
+
+    if (st === "flowering") {
+      const chillNights = upcomingDawns.filter(d => d.dawnTMin <= 11.0 && d.treeLeafMin > warnFrost);
+      const severeSingle = chillNights.some(d => d.dawnTMin <= 9.0);
+      if (chillNights.length >= 2 || severeSingle) {
+        const coldestChill = chillNights.sort((a, b) => a.dawnTMin - b.dawnTMin)[0];
+        add("warn", "مانجو", chillNights.length >= 2 ? `${chillNights.length} ليالي جاية` : frostWhenText(coldestChill),
+          "برودة ليل تحت 11° وقت التزهير (خطر ثمار فص)",
+          `صغرى الفجر ${coldestChill.dawnTMin}° · ${coldestChill.tempSpreadTxt}`,
+          "تحت 11° أنبوبة اللقاح بتقف ويحصل إجهاض للجنين (عقد ضعيف وثمار فص بدون بذرة).",
+          "ادعم الشجر بطحالب بحرية / أحماض أمينية بعد الدفا؛ وممنوع رش البورون أو الزنك على الأزهار المتفتحة (قبل التفتح أو بعد العقد فقط).",
+          `${chillNights.length} ليلة قادمة أقل من 11° (أبردها ${coldestChill.dawnTMin}°).`
+        );
+      }
+
+      // أنثراكنوز المانجو: دالة Fitzell المستمرة + مطر مسائي/ليلي فعلي فقط
+      const anthWet = pickTopWet(wetEvents.filter(e => {
+        if (e.avgT < 15 || e.avgT > 31) return false;
+        const reqHrs = e.avgT >= 20 ? 10 : Math.round(10 + 1.5 * (20 - e.avgT));
+        return e.len >= reqHrs;
+      }));
+      const anthEveRain = next3.filter(d => d.eveningRainSum >= 2.0 && d.eveningRainAvgT >= 14 && d.remRainProb >= 35).sort((a, b) => b.eveningRainSum - a.eveningRainSum)[0];
+      if (anthWet || anthEveRain) {
+        const dayLbl = anthWet ? wetEventDayLabel(anthWet, days) : anthEveRain.label.rel;
+        add("warn", "مانجو", dayLbl,
+          "خطر أنثراكنوز ولفحة أزهار في المانجو",
+          anthWet ? `بلل فعلي ${anthWet.len} ساعات` : `مطر مسائي ${anthEveRain.eveningRainSum} مم`,
+          "البلل الطويل أو المطر المسائي في الجو الدافي بيغسل اللقاح وينشّط فطر الأنثراكنوز على الشماريخ.",
+          "افحص الشماريخ الصبح، وجهّز رشة فطرية وقائية للأنثراكنوز أول ما الجو ينشف ويهدى.",
+          anthWet
+            ? `نموذج Fitzell: بلل أوراق فعلي ${anthWet.len} ساعات بحرارة ~${anthWet.avgT}°.`
+            : `متوقع مطر مسائي/ليلي ${anthEveRain.eveningRainSum} مم يبقي الشماريخ مبلولة طوال الليل.`
+        );
+      }
+    }
+
+    // البياض الدقيقي: 3+ أيام متتالية (شاملة أمس) بدون شرط minRh>=35 الأعمى في ربيع الصحراء
+    if (st === "flowering" || st === "postharvest") {
+      const pmChain = WEATHER.pastDays.slice(-2).map(d => d.pmSuitable).concat(next3.map(d => d.pmSuitable));
+      let maxRun = 0, run = 0;
+      for (const ok of pmChain) { run = ok ? run + 1 : 0; if (run > maxRun) maxRun = run; }
+      if (maxRun >= 3) {
+        add(maxRun >= 4 ? "warn" : "info", "مانجو", `${maxRun} أيام متتالية`,
+          "موجة متتالية ملائمة للبياض الدقيقي في الزبدية",
+          "رطوبة ليلية 65–90% بلا مطر",
+          "تراكم 3+ أيام برطوبة ليلية معتدلة بدون مطر وبدون حر حارق ينشّط البياض الدقيقي جوه قلب الزبدية المكتوم.",
+          "لفّ افحص الشماريخ والورق الغض الصبح، ولو ظهرت بودرة بيضاء رش كبريت ميكروني أو مبيد بياض (تحت 30°).",
+          `${maxRun} أيام متواصلة بها >= 8 ساعات رطوبة 65–90% بدون مطر (عظمى < 33° وصغرى >= 11°).`
+        );
+      }
+    }
+
+    const kham = st === "flowering"
+      ? next3.filter(d => d.remMaxVpd >= 3.0 || (d.remGustMax >= 32 && d.remMaxVpd >= 2.2)).sort((a, b) => b.remMaxVpd - a.remMaxVpd)[0] : null;
+    if (kham) {
+      add("danger", "مانجو", kham.label.rel,
+        "موجة هوا ناشف / خماسين وقت التزهير",
+        `هبّات ${Math.round(kham.remGustMax)} كم/س`,
+        "بتنشف الأزهار وتوقّع العقد الصغير وتكسر شماريخ.",
+        "ادي رية تنقيط بدري الفجر قبل الموجة لترطيب الجو تحت الشجر، وبلاش رش بالنهار.",
+        `عجز ضغط البخار VPD = ${kham.remMaxVpd} kPa مع هبّات ${Math.round(kham.remGustMax)} كم/س.`
+      );
+    }
+
+    const mHot = st === "sizing" ? next3.filter(d => d.remTMax >= 39).sort((a, b) => b.remTMax - a.remTMax)[0] : null;
+    if (mHot) {
+      add("warn", "مانجو", mHot.label.rel,
+        "حر شديد — خطر لفحة شمس للثمار",
+        `عظمى ${mHot.remTMax.toFixed(0)}° · ${mHot.tempSpreadTxt}`,
+        "بقع حرق بنية على الثمار المكشوفة للشمس تقلل سعرها.",
+        "قسّم التنقيط على دفعتين (فجر وعصر)، ورش كاولين للثمار المكشوفة الصبح بدري.",
+        `العظمى المتوقعة ${mHot.remTMax.toFixed(1)}°.`
+      );
+    }
+  }
+
+  // --- 2. برتقال صيفي (فالنسيا) ---
+  if (CFG.crops.orange.active) {
+    const st = CFG.crops.orange.stage;
+    const fruitFreeze = upcomingDawns.find(d => d.maxCitrusFreezeStreak >= 4);
+    const flushCold   = upcomingDawns.filter(d => d.treeLeafMin <= 0.5).sort((a, b) => a.treeLeafMin - b.treeLeafMin)[0];
+    if (fruitFreeze) {
+      add("danger", "برتقال صيفي", frostWhenText(fruitFreeze),
+        "خطر تجمد على ثمار البرتقال الصيفي",
+        `${fruitFreeze.maxCitrusFreezeStreak} ساعات هواء ≤ -1.7°`,
+        "هبوط حرارة الهواء تحت -1.7° لمدة 4 ساعات فأكثر يسبب تجمد وجفاف فصوص الثمار الناضجة.",
+        "عجّل بقطف الثمار الجاهزة قبل الموجة إن أمكن، واستخدم تدفئة مباشرة أو رشاشات إن وُجدت.",
+        `حرارة الهواء <= -1.7° لمدة ${fruitFreeze.maxCitrusFreezeStreak} ساعات متواصلة (00:00–08:00).`
+      );
+    } else if (flushCold) {
+      add("warn", "برتقال صيفي", frostWhenText(flushCold),
+        "برد قارس قرب الصفر على النموات الطرية للبرتقال",
+        `عند الشجر ~${flushCold.treeLeafMin}° · ${flushCold.tempSpreadTxt}`,
+        "الثمار الناضجة آمنة، لكن النموات الخضرية الطرية حساسة قرب الصفر.",
+        "امنع التسميد الأزوتي دلوقتي، وادعم الشجر مسبقاً بالبوتاسيوم.",
+        `حرارة متوقعة عند قمة الأوراق ~${flushCold.treeLeafMin}° (هواء الفجر ${flushCold.dawnTMin}°).`
+      );
+    }
+
+    // تساقط يونيو بدون إرهاق إنذار صيفي: طوارئ حمراء >= 38° أو VPD >= 3.8، وتحذير >= 36° وقت التزهير/العقد فقط
+    if (st === "flowering" || st === "june_drop") {
+      const oExtreme = next3.filter(d => d.remTMax >= 38 || d.remMaxVpd >= 3.8).sort((a, b) => b.remTMax - a.remTMax)[0];
+      const oWarn = (!oExtreme && st === "flowering")
+        ? next3.filter(d => d.remTMax >= 36 || d.remMaxVpd >= 3.4).sort((a, b) => b.remTMax - a.remTMax)[0] : null;
+      const hit = oExtreme || oWarn;
+      if (hit) {
+        add(oExtreme ? "danger" : "warn", "برتقال صيفي", hit.label.rel,
+          "موجة حر شديدة تزوّد تساقط العقد (تساقط يونيو)",
+          `عظمى ${hit.remTMax.toFixed(0)}°`,
+          "إجهاد حراري فوق المعتاد يزوّد تساقط الثمار الصغيرة في الرمل.",
+          "قسّم التنقيط على دفعتين (فجر وعصر) بدون تعطيش ولا غرق.",
+          `العظمى ${hit.remTMax.toFixed(1)}° و VPD = ${hit.remMaxVpd} kPa.`
+        );
+      }
+
+      const oWind = next3.filter(d => d.remGustMax >= 38).sort((a, b) => b.remGustMax - a.remGustMax)[0];
+      if (oWind) {
+        add("warn", "برتقال صيفي", oWind.label.rel,
+          "رياح شاددة ممكن تخدش قشرة الثمار الصغيرة",
+          `هبّات ${Math.round(oWind.remGustMax)} كم/س`,
+          "احتكاك الثمار الصغيرة بالأفرع يسيب ندبات تقلل الفرز.",
+          "خلّي الشجر شبعان مية قبل يوم الهوا عشان الأفرع تفضل مرنة.",
+          `هبّات رياح متوقعة ${Math.round(oWind.remGustMax)} كم/س (${oWind.windWindow}).`
+        );
+      }
+    }
+
+    const oRain = next3.filter(d => d.remRainSum >= 12 && d.remRainProb >= 35).sort((a, b) => b.remRainSum - a.remRainSum)[0];
+    if (oRain) {
+      const cm = rainConsensusMeta(oRain);
+      if (st === "autumn" || st === "june_drop") {
+        add("warn", "برتقال صيفي", oRain.label.rel,
+          "شتاء غزير — احذر تشقق ثمار البرتقال",
+          `احتمال ${oRain.rainProb}% · ${cm.agreeTxt}`,
+          "دخول مية كتير فجأة في التمدد والتلوين بعد عطش بيشقق القشرة.",
+          "حافظ على انتظام التنقيط قبل الشتاء، ووقف الموتور يومين بعد المطر.",
+          `كمية متوقعة ${oRain.remRainSum.toFixed(1)} مم.`
+        );
+      } else {
+        add("warn", "برتقال صيفي", oRain.label.rel,
+          "شتاء غزير — تجنب القطف المبلول وافحص العفن البني",
+          `احتمال ${oRain.rainProb}% · ${cm.agreeTxt}`,
+          "قطف البرتقال وهو مبلول يعمل بقع قشرة (Oleocellosis)، ورذاذ الرمل على الأفرع السفلية يشجع العفن البني.",
+          "ممنوع قطف الثمار وهي مبلولة (استنى تجف تماماً)، وافحص الثمار القريبة من الأرض.",
+          `كمية متوقعة ${oRain.remRainSum.toFixed(1)} مم.`
+        );
+      }
+    }
+  }
+
+  // --- 3. فول سوداني ---
+  if (CFG.crops.peanut.active) {
+    const st = CFG.crops.peanut.stage;
+    if (st === "germination") {
+      const pCold = next3.filter(d =>
+        (d.soil6Min !== null && d.soil6Min < 15) || (d.soil6Avg !== null && d.soil6Avg < 20) || (d.soil6Avg === null && d.dawnTMin < 14)
+      ).sort((a, b) => (a.soil6Min ?? a.dawnTMin) - (b.soil6Min ?? b.dawnTMin))[0];
+      if (pCold) {
+        const useSoil = pCold.soil6Min !== null;
+        add((useSoil ? pCold.soil6Min < 13 : pCold.dawnTMin < 12) ? "danger" : "warn", "سوداني", pCold.label.rel,
+          "التربة لسه باردة على إنبات الفول السوداني",
+          useSoil ? `تربة فجر ${pCold.soil6Min}° / متوسط ${pCold.soil6Avg}°` : `فجر ${pCold.dawnTMin}°`,
+          "تحت 15° فجراً يحصل ضرر تشرّب بارد وتعفن للتقاوي (وتربة التنقيط أبرد نهاراً بـ 2–4° من تقدير النموذج).",
+          "لو لسه ما زرعتش استنى التربة تدفى؛ ولو زرعت خفّف الري جداً.",
+          useSoil ? `حرارة التربة على 6 سم: صغرى ${pCold.soil6Min}° ومتوسط ${pCold.soil6Avg}°.` : `صغرى الهواء ${pCold.dawnTMin}°.`
+        );
+      }
+    }
+    // تخوص السوداني: محصور في موجات الحر غير الاعتيادية (منع إرهاق الإنذار اليومي طوال يونيو–يوليو!)
+    if (st === "pegging") {
+      const pDry = next3.filter(d => d.remTMax >= 37 || (d.et0 ?? 0) >= 7.2 || d.remMaxVpd >= 3.5)
+                        .sort((a, b) => b.remTMax - a.remTMax)[0];
+      if (pDry) {
+        add("danger", "سوداني", pDry.label.rel,
+          "موجة حر تنشّف وش الرمل بسرعة وقت نزول الإبر",
+          `عظمى ${pDry.remTMax.toFixed(0)}°`,
+          "في الموجة دي أول 10 سم رمل بتنشف في ساعات، والإبر ما بتدخلش الرمل الناشف.",
+          "قسّم التنقيط لنبضتين قصيرتين في اليوم عشان وش الرمل يفضل طري ومنّدي.",
+          `العظمى ${pDry.remTMax.toFixed(1)}° · بخر ${pDry.et0 !== null ? pDry.et0.toFixed(1) : '-'} مم · VPD = ${pDry.remMaxVpd} kPa.`
+        );
+      }
+    }
+    if (st === "pod_fill") {
+      const pAfla = next3.filter(d => d.remTMax >= 39 || (d.remTMax >= 37 && (d.et0 ?? 0) >= 7.5))
+                         .sort((a, b) => b.remTMax - a.remTMax)[0];
+      if (pAfla) {
+        add("warn", "سوداني", pAfla.label.rel,
+          "موجة حر شديدة وقت امتلاء القرون — ممنوع التعطيش (أفلاتوكسين)",
+          `عظمى ${pAfla.remTMax.toFixed(0)}°`,
+          "تأخير الرية في الموجة الحارة دي يرفع حرارة منطقة القرون ويسبب سموم الأفلاتوكسين قبل التقليع.",
+          "التزم بالتنقيط على دفعتين (فجر وعصر) لتبريد منطقة القرون بدون أي تعطيش مفاجئ.",
+          `العظمى ${pAfla.remTMax.toFixed(1)}°${pAfla.soil6Avg !== null ? ` · تربة (6 سم) ${pAfla.soil6Avg}°` : ""}.`
+        );
+      }
+    }
+    if (st === "pegging" || st === "pod_fill") {
+      const pWet = pickTopWet(wetEvents.filter(e => e.len >= 10 && e.avgT >= 20 && e.avgT <= 30));
+      if (pWet) {
+        add("warn", "سوداني", wetEventDayLabel(pWet, days),
+          "بلل ورق طويل — خطر تبقع الأوراق (سركسبورا)",
+          `بلل متواصل ${pWet.len} ساعات`,
+          "ظهور بقع بنية/سوداء على الورق السفلي تضعف امتلاء القرون.",
+          "افحص الورق القريب من الأرض الصبح وجهّز رشة وقائية لو ظهرت بقع.",
+          `بلل أوراق فعلي ${pWet.len} ساعات بحرارة ~${pWet.avgT}°.`
+        );
+      }
+    }
+    if (st === "harvest") {
+      const pRain = next3.filter(d => d.remRainSum >= 1.2 || (d.remRainSum >= 0.5 && d.remRainProb >= 40)).sort((a, b) => b.remRainSum - a.remRainSum)[0];
+      if (pRain) {
+        const cm = rainConsensusMeta(pRain);
+        add("danger", "سوداني", pRain.label.rel,
+          "شتاء متوقع وقت تقليع وتجفيف السوداني",
+          `احتمال ${pRain.rainProb}% · ${cm.agreeTxt}`,
+          "المطر على القرون المقلوعة بيعمل أعفان وسُموم (أفلاتوكسين) تبوّظ المحصول وسعره.",
+          "أجّل التقليع لحد ما الشتاء يعدي، ولو فيه مقلوع على الأرض غطّيه فوراً.",
+          `كمية متوقعة ${pRain.remRainSum.toFixed(1)} مم (${pRain.rainWindow || "غير محدد"}).`
+        );
+      }
+    }
+  }
+
+  // --- 4. سمسم ---
+  if (CFG.crops.sesame.active) {
+    const st = CFG.crops.sesame.stage;
+    if (st === "germination") {
+      const sCold = next3.filter(d => (d.soil6Avg !== null ? d.soil6Avg < 20 : d.dawnTMin < 16)).sort((a, b) => (a.soil6Avg ?? a.dawnTMin) - (b.soil6Avg ?? b.dawnTMin))[0];
+      if (sCold) {
+        add("warn", "سمسم", sCold.label.rel,
+          "التربة باردة على إنبات السمسم",
+          sCold.soil6Avg !== null ? `حرارة التربة ${sCold.soil6Avg}°` : `فجر ${sCold.dawnTMin}°`,
+          "السمسم حساس جداً لبرودة التربة (يحتاج >= 20°) والإنبات بيتأخر وتتعفن البادرات.",
+          "لو لسه ما زرعتش استنى الجو يدفى؛ ولو زرعت خفّف المية جداً.",
+          sCold.soil6Avg !== null ? `متوسط حرارة التربة (6 سم) = ${sCold.soil6Avg}°.` : `صغرى الفجر ${sCold.dawnTMin}°.`
+        );
+      }
+    }
+    if (st !== "harvest") {
+      const sRainFlood = next3.filter(d => d.remRainSum >= 20.0 && d.remRainProb >= 35).sort((a, b) => b.remRainSum - a.remRainSum)[0];
+      if (sRainFlood) {
+        const cm = rainConsensusMeta(sRainFlood);
+        add(sRainFlood.remRainSum >= 35 ? "danger" : "warn", "سمسم", sRainFlood.label.rel,
+          "شتاء غزير جداً — خطر اختناق جذور وذبول في السمسم",
+          `احتمال ${sRainFlood.rainProb}% · ${cm.agreeTxt}`,
+          "المطر الغزير فوق 20 مم مع أي بقع واطية بيخنق جذور السمسم ويجيب ذبول سريع.",
+          "وقف التنقيط فوراً قبل المطر وبعده 3–4 أيام، وصرف أي تجمعات مية.",
+          `كمية متوقعة ${sRainFlood.remRainSum.toFixed(1)} مم (${sRainFlood.rainWindow || "غير محدد"}).`
+        );
+      }
+    } else {
+      const sRainHarv = next3.filter(d => d.remRainSum >= 3.0 && d.remRainProb >= 35).sort((a, b) => b.remRainSum - a.remRainSum)[0];
+      if (sRainHarv) {
+        const cm = rainConsensusMeta(sRainHarv);
+        add(sRainHarv.remRainSum >= 12 ? "danger" : "warn", "سمسم", sRainHarv.label.rel,
+          "شتاء متوقع وقت حصاد وتجفيف السمسم",
+          `احتمال ${sRainHarv.rainProb}% · ${cm.agreeTxt}`,
+          "المطر على الكبسولات المفتوحة أو الحزم المكومة بيغمّق لون السمسم ويرفع حموضته ويقلل سعره.",
+          "غطّي الحزم المكومة كويس، وعجّل بالتنفيض أو أجّل الضم لحد ما الشتاء يعدي.",
+          `كمية متوقعة ${sRainHarv.remRainSum.toFixed(1)} مم (${sRainHarv.rainWindow || "غير محدد"}).`
+        );
+      }
+      const sWind = next3.filter(d => d.remGustMax >= 34).sort((a, b) => b.remGustMax - a.remGustMax)[0];
+      if (sWind) {
+        add(sWind.remGustMax >= 44 ? "danger" : "warn", "سمسم", sWind.label.rel,
+          "رياح شاددة — خطر انفراط قرون السمسم",
+          `هبّات ${Math.round(sWind.remGustMax)} كم/س`,
+          "القرون الناشفة بتتفتح وتفرط الحبوب في الرمل.",
+          "عجّل بالضم قبل يوم الهوا، وضم بدري الصبح والقرون لسه فيها طراوة ندى خفيفة.",
+          `هبّات رياح متوقعة ${Math.round(sWind.remGustMax)} كم/س (${sWind.windWindow}).`
+        );
+      }
+    }
+    if (st === "flowering") {
+      const sHot = next3.filter(d => d.remMaxVpd >= 3.8 && d.remTMax >= 40).sort((a, b) => b.remTMax - a.remTMax)[0];
+      if (sHot) {
+        add("warn", "سمسم", sHot.label.rel,
+          "حر ناشف جداً وقت تزهير السمسم",
+          `عظمى ${sHot.remTMax.toFixed(0)}°`,
+          "إجهاد على التزهير العلوي.",
+          "نبضة تنقيط خفيفة جداً الفجر بدون إغراق.",
+          `العظمى ${sHot.remTMax.toFixed(0)}° و VPD = ${sHot.remMaxVpd} kPa.`
+        );
+      }
+    }
+  }
+
+  // --- 5. فاصولياء (ضبط عتبة البرد <= 5.0° والتجمد <= 0.5° لمنع إرهاق الإنذار الشتوي!) ---
+  if (CFG.crops.beans.active) {
+    const st = CFG.crops.beans.stage;
+    if (st === "germination") {
+      const bSoilCold = next3.filter(d => d.soil6Min !== null && d.soil6Min < 15).sort((a, b) => a.soil6Min - b.soil6Min)[0];
+      if (bSoilCold) {
+        add("warn", "فاصولياء", bSoilCold.label.rel,
+          "تربة باردة على إنبات الفاصولياء (خطر عفن بادرات)",
+          `تربة فجر ${bSoilCold.soil6Min}°`,
+          "تحت 15° فجراً يتأخر الإنبات وتزيد أعفان البادرات في الرمل المبلول.",
+          "خفّف الري جداً وقت الإنبات لحد ما البادرات تطلع فوق الرمل.",
+          `صغرى حرارة التربة (6 سم) = ${bSoilCold.soil6Min}°.`
+        );
+      }
+    }
+
+    if (st !== "germination") {
+      const bCold = upcomingDawns.filter(d => d.lowLeafMin <= 5.0).sort((a, b) => a.lowLeafMin - b.lowLeafMin)[0];
+      if (bCold) {
+        const freeze = bCold.lowLeafMin <= 0.5;
+        const hm = bCold.lowHrMeta;
+        const impactTxt = freeze
+          ? (st === "pod_fill" ? "تجمد فعلي — خطر احتراق الورق والقرون بالكامل." : "تجمد فعلي — خطر احتراق المجموع الخضري بالكامل.")
+          : (st === "pod_fill" ? "برودة حادة توقف النمو وتضعف امتلاء القرون (بدون حرق تجمد)." : "برودة حادة توقف النمو وتأخّر التزهير (بدون حرق تجمد).");
+        add(freeze ? "danger" : "warn", "فاصولياء", frostWhenText(bCold),
+          freeze ? "خطر صقيع فعلي يحرق الفاصولياء" : "موجة برد حادة على الفاصولياء بالليل",
+          bCold.tempSpreadTxt,
+          impactTxt,
+          freeze
+            ? "في الصقيع الطارئ: شغّل مية البير الدافية بالتنقيط أثناء أبرد ساعات الفجر (2 ص – 6 ص) كإنقاذ طارئ فقط (تذكر تعويض السماد لاحقاً)، وامنع الأزوت."
+            : "امنع التسميد الأزوتي دلوقتي، وتابع التحديث لو الحرارة نزلت أكتر.",
+          hm ? `الساعة ${fmtHr(hm.hr)}: هواء ${hm.t.toFixed(1)}° (ندى ${hm.dew.toFixed(1)}° · سحاب ${hm.cloud}% · هوا ${hm.wind} كم/س) ← عند الفاصولياء ~${bCold.lowLeafMin}°.`
+             : `عند الفاصولياء ~${bCold.lowLeafMin}°.`
+        );
+      }
+    }
+
+    if (st === "flowering") {
+      const bHot = next3.filter(d => d.remTMax >= 32 || (d.dawnIsUpcoming && d.dawnTMin >= 22) || d.remMaxVpd >= 2.6)
+                        .sort((a, b) => b.remTMax - a.remTMax)[0];
+      if (bHot) {
+        add(bHot.remTMax >= 35 ? "danger" : "warn", "فاصولياء", bHot.label.rel,
+          "خطر تنفيل (سقوط زهر) الفاصولياء من الحر",
+          `عظمى ${bHot.remTMax.toFixed(0)}°`,
+          "الزهر بيقع قبل العقد وعدد القرون بيقل جامد.",
+          "ادي نبضة تنقيط خفيفة الفجر لتبريد الجذور، وممنوع أي رش ورقي بالنهار.",
+          `العظمى ${bHot.remTMax.toFixed(1)}° والفجر ${bHot.dawnTMin}° و VPD = ${bHot.remMaxVpd} kPa.`
+        );
+      }
+    }
+
+    if (st === "flowering" || st === "pod_fill") {
+      const wmWet = pickTopWet(wetEvents.filter(e => e.len >= 14 && e.avgT >= 14 && e.avgT <= 23));
+      if (wmWet) {
+        add("warn", "فاصولياء", wetEventDayLabel(wmWet, days),
+          "بلل طويل جداً — خطر عفن أبيض وصدأ في الفاصولياء",
+          `بلل متواصل ${wmWet.len} ساعات`,
+          "البلل الممتد فوق 14 ساعة وقت التزهير وامتلاء القرون يشجع العفن الأبيض (عن طريق البتلات) والصدأ في قلب الخطوط.",
+          "افحص قلب الخطوط الصبح، وخلّي التنقيط بدري الصبح بس عشان العرش يبات ناشف.",
+          `بلل أوراق فعلي ${wmWet.len} ساعات بحرارة ~${wmWet.avgT}°.`
+        );
+      } else {
+        const rustWet = pickTopWet(wetEvents.filter(e => e.len >= 8 && e.avgT >= 14 && e.avgT <= 25));
+        if (rustWet) {
+          add("warn", "فاصولياء", wetEventDayLabel(rustWet, days),
+            "بلل ورق طويل — خطر صدأ في الفاصولياء",
+            `بلل متواصل ${rustWet.len} ساعات`,
+            "ظهور بثرات صدأ بنية على الورق في الخطوط المكتومة.",
+            "افحص الورق السفلي الصبح، وخلّي الري بدري الصبح مش آخر النهار.",
+            `بلل أوراق فعلي ${rustWet.len} ساعات بحرارة ~${rustWet.avgT}°.`
+          );
+        }
+      }
+    } else if (st === "vegetative") {
+      const rustWet = pickTopWet(wetEvents.filter(e => e.len >= 8 && e.avgT >= 14 && e.avgT <= 25));
+      if (rustWet) {
+        add("warn", "فاصولياء", wetEventDayLabel(rustWet, days),
+          "بلل ورق طويل — خطر صدأ في الفاصولياء",
+          `بلل متواصل ${rustWet.len} ساعات`,
+          "ظهور بثرات صدأ على الورق.",
+          "افحص الورق الصبح، وخلّي الري بدري الصبح مش آخر النهار.",
+          `بلل أوراق فعلي ${rustWet.len} ساعات بحرارة ~${rustWet.avgT}°.`
+        );
+      }
+    }
+  }
+
+  out.sort((a, b) => b.rank - a.rank);
+  return out;
+}
+
+/* =========================================================================
+   6. هندسة الري القياسية للتنقيط (غسيل أملاح واقعي 10–25% + ترحيل مطر أمس واليوم!)
+   ========================================================================= */
+function calcCropLeachingInfo(cropKey) {
+  if (CFG.salinity === "low") return { extraPct: 0, note: "" };
+  const ecw = SALINITY_ECW[CFG.salinity] || 0.6;
+  const def = CROP_DEFS[cropKey];
+  // في التنقيط الرملي عالي التردد: نستخدم ECe90 ونضع سقفاً عملياً 10–25% (لا إغراق يومي +75%!)
+  if (ecw >= 2.2 && def.ece <= 1.2) {
+    return { extraPct: 25, danger: true, note: "ملوحة البير عالية جداً على المحصول ده (غسيل مجدول ~25% + تقييد إنتاجية)" };
+  }
+  const denom = 5 * def.ece90 - ecw;
+  const lr = denom > 0 ? Math.max(0.08, Math.min(0.20, ecw / denom)) : 0.20;
+  const extraPct = Math.min(25, Math.max(10, Math.round((lr / (1 - lr)) * 100)));
+  const highSaltSens = ((CFG.salinity === "high" || CFG.salinity === "vhigh") && def.ece <= 1.2);
+  const medSaltSens  = (CFG.salinity === "med" && def.ece <= 1.2);
+  return {
+    extraPct,
+    danger: highSaltSens,
+    note: highSaltSens
+      ? `غسيل بالتنقيط ~+${extraPct}% (حساس للملوحة فوق 1200 ppm — لا تُغرق يومياً)`
+      : medSaltSens
+      ? `غسيل بالتنقيط ~+${extraPct}% (راقب ملوحة المية للمحصول الحساس)`
+      : `غسيل أملاح بالتنقيط ~+${extraPct}%`
+  };
+}
+
+function calcIrrigation() {
+  const past = WEATHER.pastDays, next3 = WEATHER.forecastDays.slice(0, 3);
+  const validPastET = past.map(d => d.et0).filter(v => v !== null);
+  const validNextET = next3.map(d => d.et0).filter(v => v !== null);
+
+  const pastAvg = validPastET.length ? validPastET.reduce((a, b) => a + b, 0) / validPastET.length : (validNextET[0] ?? 3.0);
+  const nextAvg = validNextET.length ? validNextET.reduce((a, b) => a + b, 0) / validNextET.length : pastAvg;
+
+  const isLikelyRainDay = (d) => {
+    const cm = rainConsensusMeta(d);
+    return isRealRain(d) && d.rainProb >= 50 && (cm.total < 2 || cm.agree >= 2);
+  };
+  const likelyRainDays = next3.filter(isLikelyRainDay);
+  const lightSaltyDays = CFG.salinity !== "low"
+    ? likelyRainDays.filter(d => d.rainSum >= 3.0 && d.rainSum <= 12.0) : [];
+  const heavyRainDays = likelyRainDays.filter(d => d.rainSum > 12.0 || (CFG.salinity === "low" && calcEffectiveSandRain(d.rainSum, 25) >= 4));
+
+  // المطر الفعلي لآخر يومين + اللي نزل فعلاً النهاردة (بتصحيح إزاحة Open-Meteo)
+  const last2Days = past.slice(-2);
+  const todaySlots = WEATHER.rainSlotsByDate[WEATHER.todayStr] || [];
+  const fallenToday = Number(todaySlots.filter(s => s.hour < WEATHER.nowHour).reduce((s, x) => s + x.rain, 0).toFixed(1));
+  const recentRawSum = Number((last2Days.reduce((s, d) => s + d.rain, 0) + fallenToday).toFixed(1));
+  const recentEffSum = Number((
+    last2Days.reduce((s, d) => s + calcEffectiveSandRain(d.rain, 25), 0) +
+    calcEffectiveSandRain(fallenToday, 25)
+  ).toFixed(1));
+  let recentNetStored = 0;
+  for (const pd of last2Days) {
+    const pEff = calcEffectiveSandRain(pd.rain, 25);
+    const etcRef = (pd.et0 ?? pastAvg) * 0.75;
+    recentNetStored = Math.max(0, Math.min(25, recentNetStored + pEff) - etcRef);
+  }
+  recentNetStored = Number(Math.min(25, recentNetStored + calcEffectiveSandRain(fallenToday, 25)).toFixed(1));
+
+  // ميزان رطوبة التربة لكل محصول مع تهيئة الخزان بصافي رطوبة مطر آخر يومين (Carry-over متسق 100%!)
+  const activeKeys = Object.keys(CFG.crops).filter(k => CFG.crops[k].active);
+  const perCrop = activeKeys.map(k => {
+    const def = CROP_DEFS[k];
+    const st  = def.stages[CFG.crops[k].stage];
+
+    // تهيئة الخزان من مطر قبل امبارح وامبارح بعد خصم بخرهم الفعلي
+    let stored = 0;
+    for (const pd of last2Days) {
+      const pEffPast = calcEffectiveSandRain(pd.rain, def.maxStoreMm);
+      const etcPast  = (pd.et0 ?? pastAvg) * st.kc;
+      stored = Math.max(0, Math.min(def.maxStoreMm, stored + pEffPast) - etcPast);
+    }
+
+    let sumEtc = 0, sumUsedRain = 0, sumNet = 0, sumKc = 0, cnt = 0;
+    for (const d of next3) {
+      if (d.et0 === null) continue;
+      let kcDay = st.kc;
+      if (st.midAdj) {
+        const adj = (0.04 * (d.avgU2Clamped - 2) - 0.004 * (d.minRhClamped - 45)) * Math.pow(def.heightM / 3, 0.3);
+        kcDay = Math.max(st.kc, Math.min(st.kc + 0.18, Number((st.kc + adj).toFixed(2))));
+      }
+      const etc = d.et0 * kcDay;
+      // لليوم (off===0): المطر المؤكد اللي نزل فعلاً النهاردة + المتبقي المرجّح (بلا ازدواج حساب!)
+      const dayExpectedRain = d.off === 0
+        ? fallenToday + (isLikelyRainDay(d) ? d.remRainSum : 0)
+        : (isLikelyRainDay(d) ? d.rainSum : 0);
+      const peff = calcEffectiveSandRain(dayExpectedRain, def.maxStoreMm);
+
+      stored = Math.min(def.maxStoreMm, stored + peff);
+      const usedRain = Math.min(stored, etc);
+      stored -= usedRain;
+      const net = etc - usedRain;
+
+      sumEtc += etc;
+      sumUsedRain += usedRain;
+      sumNet += net;
+      sumKc  += kcDay;
+      cnt++;
+    }
+    const avgEtc   = cnt ? Number((sumEtc / cnt).toFixed(1)) : 0;
+    const avgUsed  = cnt ? Number((sumUsedRain / cnt).toFixed(1)) : 0;
+    const avgNet   = cnt ? Number((sumNet / cnt).toFixed(1)) : 0;
+    const avgKc    = cnt ? Number((sumKc / cnt).toFixed(2)) : st.kc;
+    const avgGross = Number((avgNet / 0.88).toFixed(1));
+    const leach    = calcCropLeachingInfo(k);
+    return { key: k, short: def.short, stageShort: st.short, kc: avgKc, irrHint: st.irrHint, avgEtc, avgUsed, avgNet, avgGross, leach };
+  });
+
+  const diffMm = Number((nextAvg - pastAvg).toFixed(2));
+  const pct    = Math.round(((nextAvg - pastAvg) / Math.max(pastAvg, 1.0)) * 100);
+  const pulse  = next3.some(d => (d.et0 ?? 0) >= 5.5);
+
+  let short = "زي الأسبوع اللي فات";
+  let headline = "روي بنفس وقت الأسبوع اللي فات";
+  let sub = "سحب الجو للمية شبه ثابت عن الأسبوع الماضي.";
+  let cls = "ok";
+
+  if (lightSaltyDays.length && !heavyRainDays.length) {
+    const names = lightSaltyDays.map(d => d.label.rel).join(" و ");
+    short = "غسيل يوم الشتاء";
+    headline = `شغّل التنقيط ${names} مع الشتاء الخفيف (عشان الملوحة)`;
+    sub = "مع البير المالح، المطر الخفيف يزق الأملاح لجوه الجذور لو وقّفت الموتور.";
+    cls = "warn";
+  } else if (recentNetStored >= 4.0) {
+    short = "خفّف (شتاء سابق)";
+    headline = "خفّف الري النهاردة — رطوبة شتاء آخر يومين لسه في الرمل";
+    sub = `نزل ~${recentRawSum} مم (متبقي في الرمل ~${recentNetStored} مم بعد بخر أمس)؛ افحص الرمل قبل فتح الموتور.`;
+    cls = "warn";
+  } else if (heavyRainDays.length) {
+    const names = heavyRainDays.map(d => d.label.rel).join(" و ");
+    short = "خفّف يوم الشتاء";
+    headline = `خفّف الري ${names} عشان فيه شتاء كويس`;
+    sub = pct > 15
+      ? `قبل يوم الشتاء الجو أدفى (+${Math.min(80, pct)}%)، ويوم الشتاء قلّل التنقيط.`
+      : "المطر هيبلل الرمل كويس؛ قلّل وقت التنقيط يومها وبعدها.";
+    if (lightSaltyDays.length) {
+      sub += ` (تنبيه: ${lightSaltyDays.map(d => d.label.rel).join(" و ")} مطرها خفيف — شغّل التنقيط لغسيل الأملاح).`;
+    }
+    cls = "warn";
+  } else if (pct > 12 && diffMm >= 0.4) {
+    const capped = Math.min(80, pct);
+    short = `زوّد +${capped}%`;
+    headline = `زوّد وقت التنقيط حوالي ${capped}%`;
+    sub = "الجو أدفى وبيسحب مية أكتر من الأسبوع اللي فات.";
+    cls = "warn";
+  } else if (pct < -12 && diffMm <= -0.4) {
+    const capped = Math.min(60, Math.abs(pct));
+    short = `قلّل ${capped}%`;
+    headline = `قلّل وقت التنقيط حوالي ${capped}%`;
+    sub = "الجو أهدى من الأسبوع اللي فات — وفّر مية وقلّل وقت الموتور.";
+    cls = "ok";
+  }
+
+  return { pastAvg, nextAvg, diffMm, pct, pulse, recentRawSum, recentEffSum, recentNetStored, perCrop, short, headline, sub, cls };
+}
+
+/* =========================================================================
+   7. رسم الواجهة النظيفة البسيطة
+   ========================================================================= */
+function renderHero(alerts, irr) {
+  const today = WEATHER.forecastDays[0];
+  const sp0 = summarizeSprayDay(0, SPRAY_TARGET);
+  const sp1 = summarizeSprayDay(1, SPRAY_TARGET);
+  const spLabel = sp0.ended ? "الرش بكرة" : "الرش النهاردة";
+  const spObj   = sp0.ended ? sp1 : sp0;
+
+  const maxLvl = alerts.some(a => a.lvl === "danger") ? "danger"
+               : alerts.some(a => a.lvl === "warn") ? "warn" : "ok";
+  const dot = document.getElementById("topDot");
+  dot.className = "status-dot" + (IS_OFFLINE ? " offline" : maxLvl === "danger" ? " danger" : maxLvl === "warn" ? " warn" : "");
+
+  const soonRain = WEATHER.forecastDays.slice(0, 3).find(isRealRain);
+  const rainKpi  = soonRain ? rainIntensityWord(soonRain.rainSum) : "ناشف";
+  const rainSub  = soonRain
+    ? `${soonRain.label.rel} · ${soonRain.rainProb}%`
+    : (today.remRainProb > 0 ? `المتبقي اليوم ${today.remRainProb}%` : "مفيش النهاردة");
+
+  const nextDawn = WEATHER.forecastDays.find(d => d.dawnIsUpcoming);
+  const useGroundFrost = hasActiveGroundCrop();
+  const refColdVal = nextDawn ? (useGroundFrost ? nextDawn.lowLeafMin : nextDawn.treeLeafMin) : 99;
+  const frostHintLim = useGroundFrost ? 5.0 : (CFG.crops.mango.active && CFG.crops.mango.stage === "flowering" ? 3.5 : 2.0);
+  const coldHint = nextDawn && refColdVal <= frostHintLim
+    ? ` <span class="muted">(${frostWhenText(nextDawn)} عند ${useGroundFrost ? "الزرع" : "الشجر"} ~${refColdVal.toFixed(0)}°)</span>` : "";
+
+  const pillTxt = maxLvl === "danger" ? "تحذير مهم" : maxLvl === "warn" ? "انتبه لزرعك" : "الجو مستقر";
+  const spColor = spObj.cls === "danger" ? "color:var(--danger)" : spObj.cls === "warn" ? "color:var(--warn)" : "color:var(--accent)";
+
+  document.getElementById("secHero").innerHTML = `
+    <div class="hero-row">
+      <div>
+        <div class="muted">${today.label.full} · دلوقتي</div>
+        <div class="hero-temp">${WEATHER.cur.temp.toFixed(0)}°</div>
+        <div class="hero-range">النهار <b>${today.tMax.toFixed(0)}°</b> · بالليل <b>${today.tMin.toFixed(0)}°</b>${coldHint}</div>
+      </div>
+      <span class="verdict-pill ${maxLvl === 'ok' ? '' : maxLvl}">${pillTxt}</span>
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi-cell">
+        <div class="kpi-k">الشتاء</div>
+        <div class="kpi-v">${rainKpi}</div>
+        <div class="kpi-s">${rainSub}</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">${spLabel}</div>
+        <div class="kpi-v" style="${spColor}">${spObj.label}</div>
+        <div class="kpi-s">${spObj.shortWindow}</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">الري</div>
+        <div class="kpi-v">${irr.short}</div>
+        <div class="kpi-s">${irr.pulse ? 'قسّمه مرتين' : 'عن الأسبوع الماضي'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  if (!WEATHER) return;
+  renderHeaderMeta();
+  renderActiveCropsLine();
+
+  const alerts = evaluateAlerts(WEATHER.forecastDays);
+  const irr = calcIrrigation();
+  const maxLvl = alerts.some(a => a.lvl === "danger") ? "danger"
+               : alerts.some(a => a.lvl === "warn") ? "warn" : "ok";
+
+  renderHero(alerts, irr);
+
+  const secAl = document.getElementById("secAlerts");
+  if (!alerts.length) {
+    secAl.style.display = "none";
+  } else {
+    secAl.style.display = "block";
+    secAl.innerHTML = `
+      <div class="sec-hd">
+        <h2 class="sec-title">${ICONS.alert}<span>تنبيهات على زرعك</span></h2>
+        <span class="tag ${maxLvl === 'ok' ? '' : maxLvl}">${alerts.length}</span>
+      </div>
+      ${alerts.map(a => `
+        <div class="alert-item ${a.lvl}">
+          <div class="alert-top">
+            <div class="alert-title">${a.title}</div>
+            <span class="tag ${a.lvl === 'danger' ? 'danger' : a.lvl === 'warn' ? 'warn' : ''}">${a.crop} · ${a.day}</span>
+          </div>
+          <div class="alert-sub">${a.impact} <span class="muted">(${a.meta})</span></div>
+          <div class="alert-do">تعمل إيه: ${a.action}</div>
+          <details class="drawer">
+            <summary><span>الأساس العلمي</span><span class="chev">▾</span></summary>
+            <div class="muted" style="color:var(--ink-2);">${a.science}</div>
+          </details>
+        </div>
+      `).join("")}
+    `;
+  }
+
+  const rainy3 = WEATHER.forecastDays.slice(0, 3).filter(isRealRain);
+  const rainy5 = WEATHER.forecastDays.filter(isRealRain);
+  let rainBody = "";
+  if (!rainy5.length) {
+    const maxProb5 = Math.max(...WEATHER.forecastDays.map(d => d.rainProb));
+    const maxMm5   = Math.max(...WEATHER.forecastDays.map(d => d.rainSum));
+    rainBody = `
+      <div class="decision-lead">مفيش شتاء مؤثر الـ 5 أيام الجاية (أعلى احتمال ${maxProb5}%)</div>
+      ${maxProb5 > 10 ? `<div class="decision-sub">أقصى حاجة رذاذ خفيف (${maxMm5.toFixed(1)} مم) ما يبلش التربة.</div>` : ""}
+    `;
+  } else {
+    rainBody = rainy5.map((d, idx) => {
+      const cm = rainConsensusMeta(d);
+      const word = rainIntensityWord(d.rainSum);
+      return `
+        ${idx > 0 ? '<div class="divider"></div>' : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="decision-lead">${d.label.full}: ${word}${d.rainWindow ? ` (${d.rainWindow})` : ''}</div>
+          <span class="tag ${cm.cls}">احتمال ${d.rainProb}%</span>
+        </div>
+        <div class="scale-row">
+          <div class="scale-track"><div class="scale-fill ${cm.cls}" style="width:${d.rainProb}%"></div></div>
+          <span class="scale-num">${d.rainSum.toFixed(1)} مم</span>
+        </div>
+        <div class="decision-sub">${rainSandEffect(d.rainSum)} · <b>النماذج:</b> ${cm.agreeTxt}.</div>
+      `;
+    }).join("");
+  }
+
+  const rainModelsHtml = WEATHER.forecastDays.map(d => `
+    <div style="margin-bottom:8px;">
+      <div style="font-size:0.78rem;font-weight:700;color:var(--ink-2);">${d.label.full} (${d.rainSum.toFixed(1)} مم · ~${(d.rainSum * 4.2).toFixed(1)} م³/فدان)</div>
+      ${d.models.length ? `<div class="models-grid">${d.models.map(m => `
+        <div class="m-box"><div class="muted">${m.label}</div><div style="font-weight:700;">${m.rain.toFixed(1)} مم</div></div>`).join("")}</div>` : ""}
+    </div>
+  `).join("");
+
+  document.getElementById("secRain").innerHTML = `
+    <div class="sec-hd">
+      <h2 class="sec-title">${ICONS.rain}<span>الشتاء والمطر</span></h2>
+      <span class="tag ${rainy3.length ? 'warn' : rainy5.length ? '' : 'ok'}">${rainy3.length ? 'فيه شتاء قريب' : rainy5.length ? 'شتاء آخر الأسبوع' : 'ناشف'}</span>
+    </div>
+    ${rainBody}
+    <details class="drawer">
+      <summary><span>تفاصيل الـ 3 نماذج</span><span class="chev">▾</span></summary>
+      <div class="muted" style="margin-bottom:8px;">1 مم = 1 لتر/م² (~4.2 م³/فدان) · أقل من 3 مم في الرمل يتبخر من الوش.</div>
+      ${rainModelsHtml}
+    </details>
+  `;
+
+  renderSprayCard();
+
+  const perCropIrrHtml = irr.perCrop.length ? `
+    <div class="crop-irr-list">
+      ${irr.perCrop.map(c => `
+        <div class="crop-irr-row">
+          <div>
+            <b>${c.short} (${c.stageShort})</b>
+            ${c.leach.note ? `<div class="muted" style="color:${c.leach.danger ? 'var(--danger)' : 'var(--warn)'};">${c.leach.note}</div>` : ""}
+          </div>
+          <span class="muted" style="color:var(--ink-2);text-align:left;max-width:58%;">${c.irrHint}</span>
+        </div>
+      `).join("")}
+    </div>` : "";
+
+  const saltFertNote = CFG.salinity !== "low"
+    ? `<div class="muted" style="margin-top:7px;">مع الملوحة: احقن السماد في الربع الأخير من وقت الرية عشان الغسيل ما ينزلوش تحت الجذور.</div>` : "";
+
+  document.getElementById("secIrr").innerHTML = `
+    <div class="sec-hd">
+      <h2 class="sec-title">${ICONS.drop}<span>الري بالتنقيط</span></h2>
+      <span class="tag ${irr.cls}">${irr.short}</span>
+    </div>
+    <div class="decision-lead">${irr.headline}</div>
+    <div class="decision-sub">${irr.sub}</div>
+    ${irr.pulse ? `<div class="alert-item warn" style="margin-top:9px;margin-bottom:0;"><div class="alert-title">قسّم الري على دفعتين (فجر وعصر)</div><div class="alert-sub">الحر عالي؛ التشغيل الطويل مرة واحدة في الرمل بيغسل السماد لتحت الجذور.</div></div>` : ""}
+    ${irr.recentNetStored >= 4.0 ? `<div class="alert-item warn" style="margin-top:9px;margin-bottom:0;"><div class="alert-title">رطوبة شتاء آخر يومين لسه في الرمل (متبقي ~${irr.recentNetStored} مم من ${irr.recentRawSum} مم)</div><div class="alert-sub">تم خصمها في جدول الاحتياج تحت — افحص الرمل قبل فتح الموتور.</div></div>` : ""}
+    ${perCropIrrHtml}
+    ${saltFertNote}
+    <details class="drawer">
+      <summary><span>الأرقام العلمية لاحتياج كل زرعة (FAO-56)</span><span class="chev">▾</span></summary>
+      <div class="decision-sub" style="margin-top:0;">
+        متوسط البخر (ET₀): الأسبوع الماضي <b>${irr.pastAvg.toFixed(1)}</b> · الجاي <b>${irr.nextAvg.toFixed(1)} مم/يوم</b> (${irr.diffMm >= 0 ? '+' : ''}${irr.diffMm} مم/يوم · ${irr.pct >= 0 ? '+' : ''}${irr.pct}%)<br>
+        <div style="margin-top:6px;"><b>الميزان اليومي (شامل رطوبة مطر أمس واليوم):</b></div>
+        ${irr.perCrop.map(c =>
+          `• ${c.short} (Kc=${c.kc}): احتياج <b>${c.avgEtc}</b> − مطر مستفاد <b>${c.avgUsed}</b> = صافي <b>${c.avgNet}</b> (بالتنقيط <b>~${c.avgGross} مم/يوم</b>)`
+        ).join("<br>")}
+        <div class="muted" style="margin-top:6px;">هامش توزيع الشبكة (12%) لا يغسل النقاطات الأقل تصرفاً؛ مع الملوحة المتوسطة يكفي غالباً مع رية غسيل أسبوعية، ومع الملوحة العالية يُؤخذ الأكبر بين الغسيل وهامش الشبكة · والفيصل دايماً حفر شبر جنب النقاط.</div>
+      </div>
+    </details>
+  `;
+
+  renderFiveDays();
+}
+
+function toggleFiveDay(off) {
+  SELECTED_FIVE_DAY = (SELECTED_FIVE_DAY === off) ? null : off;
+  renderFiveDays();
+}
+
+function renderFiveDays() {
+  const upcomingDawns = WEATHER.forecastDays.filter(d => d.dawnIsUpcoming);
+  const useGroundFrost = hasActiveGroundCrop();
+  const coldest = (upcomingDawns.length ? upcomingDawns : WEATHER.forecastDays)
+    .reduce((a, b) => (useGroundFrost ? b.lowLeafMin < a.lowLeafMin : b.treeLeafMin < a.treeLeafMin) ? b : a);
+  const coldestVal = useGroundFrost ? coldest.lowLeafMin : coldest.treeLeafMin;
+  const selDay = SELECTED_FIVE_DAY !== null ? WEATHER.forecastDays.find(d => d.off === SELECTED_FIVE_DAY) : null;
+
+  let expandHtml = "";
+  if (selDay) {
+    const wInfo = classifyWind(selDay.windMax, selDay.gustMax);
+    const cm = rainConsensusMeta(selDay);
+    const rDesc = isRealRain(selDay)
+      ? `${rainIntensityWord(selDay.rainSum)} (${selDay.rainSum.toFixed(1)} مم · احتمال ${selDay.rainProb}% · ${cm.agreeTxt}${selDay.rainWindow ? ' · ' + selDay.rainWindow : ''})`
+      : `مفيش شتاء مؤثر (احتمال ${selDay.rainProb}% · ${selDay.rainSum.toFixed(1)} مم)`;
+    expandHtml = `
+      <div class="day-expand">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <b>${selDay.label.full}</b>
+          <span class="tag ${wInfo.cls}">الهوا: ${wInfo.label} (${wInfo.lvl}/4)</span>
+        </div>
+        <div><b>الشتاء:</b> ${rDesc}</div>
+        <div style="margin-top:4px;"><b>الهوا:</b> ${wInfo.lvl === 1 ? "هادي طول اليوم" : selDay.windWindow} (أقصى سرعة ${Math.round(selDay.windMax)} وهبّات ${Math.round(selDay.gustMax)} كم/س) — ${wInfo.desc}.</div>
+        <div style="margin-top:4px;"><b>الفجر بالرمل:</b> النشرة ${selDay.dawnTMin}° · عند الزرع ~${selDay.lowLeafMin}° · عند الشجر ~${selDay.treeLeafMin}°${selDay.hasDawnFog ? " (شبورة تحمي من التبريد)" : ""}${selDay.soil6Avg !== null ? ` · تربة ${selDay.soil6Min}°–${selDay.soil6Avg}°` : ""}.</div>
+        <div class="wind-periods">
+          <div class="wp-box"><div class="muted">الصبح</div><b>${selDay.windPeriods.morning.w} كم/س</b><div class="muted">هبّة ${selDay.windPeriods.morning.g}</div></div>
+          <div class="wp-box"><div class="muted">الضهر والعصر</div><b>${selDay.windPeriods.noon.w} كم/س</b><div class="muted">هبّة ${selDay.windPeriods.noon.g}</div></div>
+          <div class="wp-box"><div class="muted">المسا</div><b>${selDay.windPeriods.evening.w} كم/س</b><div class="muted">هبّة ${selDay.windPeriods.evening.g}</div></div>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById("secFive").innerHTML = `
+    <div class="sec-hd">
+      <h2 class="sec-title">${ICONS.cal}<span>الـ 5 أيام الجاية</span></h2>
+      <span class="tag ${coldestVal <= (useGroundFrost ? 5.0 : (CFG.crops.mango.active && CFG.crops.mango.stage === "flowering" ? 3.5 : 2.0)) ? 'warn' : 'ok'}">${coldestVal <= (useGroundFrost ? 5.0 : (CFG.crops.mango.active && CFG.crops.mango.stage === "flowering" ? 3.5 : 2.0)) ? `برد فجر ~${coldestVal.toFixed(0)}°` : 'مفيش صقيع'}</span>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>اليوم</th><th>نهار / ليل</th><th>الشتاء</th><th>الهوا</th></tr></thead>
+      <tbody>
+        ${WEATHER.forecastDays.map(d => {
+          const w = classifyWind(d.windMax, d.gustMax);
+          const rTxt = isRealRain(d)
+            ? `<b>${rainIntensityWord(d.rainSum)}</b><br><span class="muted">${d.rainProb}%</span>`
+            : `<span>مفيش</span><br><span class="muted">${d.rainProb}%</span>`;
+          const wColor = w.cls === "danger" ? "color:var(--danger)" : w.cls === "warn" ? "color:var(--warn)" : "";
+          const timeSub = w.lvl === 1 ? "طول اليوم" : d.windWindow;
+          return `<tr class="day-row ${SELECTED_FIVE_DAY === d.off ? 'active-row' : ''}" onclick="toggleFiveDay(${d.off})">
+            <td><b>${d.label.rel}</b><span class="row-hint">${SELECTED_FIVE_DAY === d.off ? '▴' : '▾'}</span><br><span class="muted">${d.label.dateShort}</span></td>
+            <td><b>${d.tMax.toFixed(0)}°</b> / ${d.tMin.toFixed(0)}°</td>
+            <td>${rTxt}</td>
+            <td><b style="${wColor}">${w.label}</b><br><span class="muted">${timeSub}</span></td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    ${expandHtml}
+    <details class="drawer">
+      <summary><span>معنى درجات الهوا الـ 4</span><span class="chev">▾</span></summary>
+      <div class="decision-sub" style="margin-top:0;line-height:1.7;">
+        <b>1. هادي</b> (&lt;14 كم/س): مناسب للرش وكل حاجة.<br>
+        <b>2. وسط</b> (14–21 كم/س أو هبّات 26–41): آمن للزرع، وقت الذروة استعمل بشبوري خشن.<br>
+        <b>3. شادد</b> (22–31 كم/س أو هبّات 42–51): يبوّظ الرش، وممكن يفرط السمسم الناشف.<br>
+        <b>4. عاصف</b> (32+ كم/س أو هبّات 52+): هوا قوي جداً وخطر تكسير أفرع.
+      </div>
+    </details>
+  `;
+}
+
+function renderSprayCard(keepOpen = false) {
+  const sp0 = summarizeSprayDay(0, SPRAY_TARGET);
+  const sp1 = summarizeSprayDay(1, SPRAY_TARGET);
+  const sp2 = summarizeSprayDay(2, SPRAY_TARGET);
+  const days3 = WEATHER.forecastDays.slice(0, 3);
+
+  if (SPRAY_DAY === null) SPRAY_DAY = sp0.ended ? 1 : 0;
+  const day = days3[SPRAY_DAY] || days3[0];
+  const spCur = summarizeSprayDay(SPRAY_DAY, SPRAY_TARGET);
+  const endHr = spCur.maxDisplayHr ?? day.sunsetHr;
+
+  const items = [];
+  for (let i = 0; i < WEATHER.hourly.length; i++) {
+    const h = WEATHER.hourly[i];
+    if (h.date === day.date && h.hour >= day.sunriseHr && h.hour <= endHr) {
+      const isPast = (SPRAY_DAY === 0 && h.hour < WEATHER.nowHour);
+      const isNight = h.hour > day.sunsetHr;
+      items.push({ idx: i, h, isPast, isNight, res: evaluateSprayHour(WEATHER.hourly, i, SPRAY_TARGET, day) });
+    }
+  }
+  if (!SPRAY_HOUR || !items.some(x => x.h.time === SPRAY_HOUR)) {
+    const upcoming = items.filter(x => !x.isPast);
+    const pool = upcoming.length ? upcoming : items;
+    const pick = (SPRAY_DAY === 0 && pool.find(x => x.h.hour === WEATHER.nowHour))
+      || pool.find(x => x.res.status === "ok")
+      || pool.find(x => x.res.status === "warn")
+      || pool[0];
+    if (pick) SPRAY_HOUR = pick.h.time;
+  }
+  const sel = items.find(x => x.h.time === SPRAY_HOUR) || items[0];
+
+  const prevDrawer = document.getElementById("sprayDrawer");
+  const isOpen = keepOpen || (prevDrawer && prevDrawer.open);
+  const headObj = sp0.ended ? sp1 : sp0;
+  const headTxt = sp0.ended ? `بكرة: ${sp1.label}` : `اليوم: ${sp0.label}`;
+
+  let selDetailHtml = "";
+  if (sel) {
+    const issues = sel.res.factors.filter(f => f.status !== "ok");
+    const okOnes = sel.res.factors.filter(f => f.status === "ok");
+    selDetailHtml = `
+      <div class="hr-detail">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <b>الساعة ${fmtHr(sel.h.hour)} (${day.label.rel})${sel.isPast ? ' · فاتت' : ''}${sel.isNight ? ' · أول الليل' : ''}</b>
+          <span class="tag ${sel.res.cls || 'ok'}">${sel.res.label}</span>
+        </div>
+        ${issues.length === 0
+          ? `<div style="color:var(--accent);font-weight:600;">كل العوامل مناسبة للرش.</div>`
+          : issues.map(f => `
+              <div class="factor-line">
+                <div>
+                  <b>${f.key}</b> <span class="muted">(${f.raw})</span>
+                  <div class="muted" style="color:var(--ink-2);">${f.msg}</div>
+                </div>
+                <span style="font-weight:700;white-space:nowrap;color:${f.status === 'warn' ? 'var(--warn)' : 'var(--danger)'};">
+                  ${f.status === 'warn' ? 'حذر' : 'أجّل'}
+                </span>
+              </div>`).join("")}
+        ${sel.res.extraNotes.map(n => `<div class="note-inline">${n}</div>`).join("")}
+        ${okOnes.length ? `<div class="muted" style="margin-top:6px;">مناسب: ${okOnes.map(f => `${f.key} (${f.raw})`).join(" · ")}</div>` : ""}
+      </div>`;
+  }
+
+  document.getElementById("secSpray").innerHTML = `
+    <div class="sec-hd">
+      <h2 class="sec-title">${ICONS.spray}<span>ميعاد الرش</span></h2>
+      <span class="tag ${headObj.cls || 'ok'}">${headTxt}</span>
+    </div>
+
+    <div class="seg">
+      <button class="${SPRAY_TARGET === 'ground' ? 'active' : ''}" onclick="setSprayTarget('ground')">زرع أرضي (سوداني / سمسم / فاصولياء)</button>
+      <button class="${SPRAY_TARGET === 'tree' ? 'active' : ''}" onclick="setSprayTarget('tree')">شجر عالي (مانجو / برتقال)</button>
+    </div>
+
+    <div class="decision-lead">${sp0.ended ? `بكرة: ${sp1.text}` : `النهاردة: ${sp0.text}`}</div>
+    <div class="decision-sub">${sp0.ended ? `بعد بكرة: ${sp2.text}` : `بكرة: ${sp1.text}`}</div>
+    ${hasFloweringCrop()
+      ? `<div class="note-inline">عندك محصول في التزهير — لو الرش مبيد حشري، رش قبل الغروب بـ 1–2 ساعة (عند هدوء النحل) أو أول الليل بشرط وجود نسيم يمنع الانقلاب، وتجنب المبيدات السامة للنحل وقت التزهير الكامل.</div>` : ""}
+
+    <details id="sprayDrawer" class="drawer" ${isOpen ? 'open' : ''}>
+      <summary><span>ساعات الرش (${day.sunriseTxt} – ${day.sunsetTxt})</span><span class="chev">▾</span></summary>
+
+      <div class="seg" style="margin-top:4px;">
+        ${days3.map((d, i) => `<button class="${i === SPRAY_DAY ? 'active' : ''}" onclick="setSprayDay(${i})">${d.label.rel}</button>`).join("")}
+      </div>
+
+      <div class="hr-grid">
+        ${items.map(x => `
+          <div class="hr-cell ${x.isPast ? 'past' : ''} ${x.isNight ? 'night' : ''} ${x.h.time === SPRAY_HOUR ? 'selected' : ''}" onclick="setSprayHour('${x.h.time}')">
+            <div class="hr-t">${fmtHr(x.h.hour)}</div>
+            <div class="hr-w ${x.res.cls}">${x.res.label}</div>
+            <div class="hr-bar ${x.res.cls}"></div>
+          </div>
+        `).join("")}
+      </div>
+
+      ${selDetailHtml}
+    </details>
+  `;
+}
+
+function setSprayTarget(t) {
+  SPRAY_TARGET = t;
+  renderSprayCard(false);
+  if (WEATHER) renderHero(evaluateAlerts(WEATHER.forecastDays), calcIrrigation());
+}
+function setSprayDay(i) { SPRAY_DAY = i; SPRAY_HOUR = null; renderSprayCard(true); }
+function setSprayHour(t) { SPRAY_HOUR = t; renderSprayCard(true); }
+
+/* =========================================================================
+   8. نافذة الإعدادات والتشغيل التلقائي
+   ========================================================================= */
+function openSettings() {
+  DRAFT_CROPS = JSON.parse(JSON.stringify(CFG.crops));
+  document.getElementById("inpName").value = CFG.name;
+  document.getElementById("inpCoords").value = `${CFG.lat.toFixed(6)}, ${CFG.lon.toFixed(6)}`;
+  document.getElementById("inpSalinity").value = CFG.salinity;
+  renderModalCrops();
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeSettings() { document.getElementById("modal").classList.remove("open"); }
+
+function renderModalCrops() {
+  document.getElementById("modalCrops").innerHTML = Object.keys(CROP_DEFS).map(k => {
+    const def = CROP_DEFS[k], st = DRAFT_CROPS[k];
+    const opts = Object.entries(def.stages).map(([sk, sv]) =>
+      `<option value="${sk}" ${st.stage === sk ? 'selected' : ''}>${sv.label}</option>`
+    ).join("");
+    return `
+      <div class="crop-row ${st.active ? '' : 'off'}">
+        <div class="crop-row-top">
+          <div class="crop-row-name">${def.name}</div>
+          <label class="switch">
+            <input type="checkbox" ${st.active ? 'checked' : ''} onchange="draftToggleCrop('${k}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        ${st.active ? `<select style="margin-top:8px;" onchange="draftStageCrop('${k}', this.value)">${opts}</select>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function draftToggleCrop(k, checked) { DRAFT_CROPS[k].active = checked; renderModalCrops(); }
+function draftStageCrop(k, stage) { DRAFT_CROPS[k].stage = stage; }
+
+function useGPS() {
+  if (!navigator.geolocation) return toast("الموبايل مش داعم تحديد الموقع");
+  toast("جاري تحديد موقعك...");
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      document.getElementById("inpCoords").value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;
+      toast("تم التقاط الموقع — اضغط حفظ");
+    },
+    () => toast("تعذر تحديد الموقع — افتح GPS أو اكتب الإحداثي يدوياً")
+  );
+}
+
+function resetCoords() {
+  document.getElementById("inpName").value = DEFAULT_CFG.name;
+  document.getElementById("inpCoords").value = `${DEFAULT_CFG.lat}, ${DEFAULT_CFG.lon}`;
+  toast("تم إرجاع الموقع الافتراضي — اضغط حفظ");
+}
+
+function saveSettings() {
+  const txt = document.getElementById("inpCoords").value.replace(/،/g, ",");
+  const nums = txt.match(/-?\d+(\.\d+)?/g);
+  if (!nums || nums.length < 2) return toast("اكتب الإحداثي بشكل صحيح: 30.719872, 30.336972");
+  const lat = parseFloat(nums[0]), lon = parseFloat(nums[1]);
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return toast("إحداثيات غير صحيحة");
+
+  const coordsChanged = Math.abs(lat - CFG.lat) > 0.0005 || Math.abs(lon - CFG.lon) > 0.0005;
+  CFG.name = document.getElementById("inpName").value.trim() || "الأرض";
+  CFG.lat = lat; CFG.lon = lon;
+  CFG.salinity = document.getElementById("inpSalinity").value;
+  CFG.crops = DRAFT_CROPS;
+  syncDefaultSprayTarget();
+  persistCfg();
+  closeSettings();
+
+  if (coordsChanged || !WEATHER) refreshWeather(true);
+  else { renderAll(); toast("تم حفظ الإعدادات وتحديث التنبيهات"); }
+}
+
+async function copyShareLink() {
+  try {
+    if (location.protocol === "file:") throw new Error("local");
+    const enc = btoa(encodeURIComponent(JSON.stringify(CFG)));
+    const url = `${location.origin}${location.pathname}#cfg=${enc}`;
+    await navigator.clipboard.writeText(url);
+    toast("اتنسخ رابط بإعداداتك — احفظه في واتساب");
+  } catch (e) {
+    toast("ارفع الملف على GitHub Pages عشان تقدر تشارك الرابط");
+  }
+}
+
+persistCfg();
+refreshWeather(false);
+
+setInterval(renderHeaderMeta, 30000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && WEATHER) {
+    if ((Date.now() - WEATHER.fetchedAt) > 20 * 60 * 1000) refreshWeather(false);
+    else renderHeaderMeta();
+  }
+});
+</script>
+<!-- PWA-SW-START -->
+<div id="pwaInstallBar" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;max-width:532px;margin:0 auto;z-index:850;background:#1E4D33;color:#fff;padding:11px 14px;border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,0.22);align-items:center;justify-content:space-between;gap:10px;">
+  <div style="font-size:0.84rem;font-weight:700;">تثبيت «مساعد الأرض» كتطبيق على الشاشة</div>
+  <div style="display:flex;gap:6px;flex-shrink:0;">
+    <button id="pwaInstallBtn" style="border:none;background:#fff;color:#1E4D33;padding:6px 12px;border-radius:8px;font-weight:700;font-size:0.82rem;cursor:pointer;">تثبيت</button>
+    <button onclick="document.getElementById('pwaInstallBar').style.display='none'" style="border:1px solid rgba(255,255,255,0.35);background:transparent;color:#fff;padding:6px 9px;border-radius:8px;font-weight:600;font-size:0.8rem;cursor:pointer;">✕</button>
+  </div>
+</div>
+<script>
+(function(){
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+  var deferredPrompt = null;
+  var bar = document.getElementById("pwaInstallBar");
+  var btn = document.getElementById("pwaInstallBtn");
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (bar) bar.style.display = "flex";
+  });
+  if (btn) {
+    btn.addEventListener("click", function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () {
+        deferredPrompt = null;
+        if (bar) bar.style.display = "none";
+      });
+    });
+  }
+  window.addEventListener("appinstalled", function () {
+    if (bar) bar.style.display = "none";
+  });
+})();
+</script>
+<!-- PWA-SW-END -->
+</body>
+</html>
